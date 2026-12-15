@@ -1,0 +1,9 @@
+# Jetons CSRF classiques, stockés en session.
+# Les jetons « stateless » comparent l'en-tête Origin à l'URL vue par Apache :
+# derrière le proxy HTTPS du serveur pédagogique, ils peuvent ne jamais correspondre.
+framework:
+    form:
+        csrf_protection:
+            enabled: true
+    csrf_protection:
+        enabled: true

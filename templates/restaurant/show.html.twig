@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ restaurant.name }}{% endblock %}
+
+{% block body %}
+    <div class="spread">
+        <div>
+            <span class="pill">{{ restaurant.cuisineType }}</span>
+            <h1>{{ restaurant.name }}</h1>
+            <div class="muted">{{ restaurant.address }}</div>
+        </div>
+        <a class="btn secondary" href="{{ path('app_cart') }}">Voir mon panier ({{ cart.countItems }})</a>
+    </div>
+
+    {# Le minimum se voit avant de remplir le panier (retour P15). #}
+    <div class="minimum" style="margin-top:16px">Minimum de commande : {{ restaurant.minimumOrderAmount|money }} (prix des produits uniquement)</div>
+
+    {% if cartIsElsewhere %}
+        <div class="flash warning">Votre panier contient les produits d'un autre restaurant. Un panier ne contient qu'un seul restaurant : videz-le pour commander ici.</div>
+    {% endif %}
+
+    {% if menu is empty %}
+        <div class="card">La carte de ce restaurant est vide pour le moment.</div>
+    {% endif %}
+
+    {% for rubrique in menu %}
+        <section class="card">
+            <h2>{{ rubrique.section.label }}</h2>
+            {% for product in rubrique.products %}
+                <div class="menu-item">
+                    <div>
+                        <h3>{{ product.name }}</h3>
+                        {% if product.description %}<p class="muted">{{ product.description }}</p>{% endif %}
+                    </div>
+                    <div class="row">
+                        <span class="price">{{ product.price|money }}</span>
+                        <form method="post" action="{{ path('app_cart_add', {id: product.id}) }}" class="row">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                            <input type="number" name="quantity" value="1" min="1" max="50" aria-label="Quantité">
+                            <button class="btn small" type="submit" {{ cartIsElsewhere ? 'disabled' }}>Ajouter</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+    {% endfor %}
+{% endblock %}

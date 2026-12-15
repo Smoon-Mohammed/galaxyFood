@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon panier{% endblock %}
+
+{% block body %}
+    <h1>Mon panier</h1>
+
+    {% if restaurant is null or items is empty %}
+        <div class="card">Votre panier est vide. <a href="{{ path('app_home') }}">Choisir un restaurant</a></div>
+    {% else %}
+        <div class="card">
+            <div class="spread">
+                <h2 style="margin:0">{{ restaurant.name }}</h2>
+                <a href="{{ path('app_restaurant', {id: restaurant.id}) }}">Ajouter d'autres produits</a>
+            </div>
+            <table style="margin-top:16px">
+                <thead><tr><th>Produit</th><th class="num">Prix unitaire</th><th>Quantité</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                    {% for item in items %}
+                        {% set product = item[0] %}{% set quantity = item[1] %}
+                        <tr>
+                            <td>
+                                {{ product.name }}
+                                {% if not product.available %}<span class="pill ko">plus disponible</span>{% endif %}
+                            </td>
+                            <td class="num">{{ product.price|money }}</td>
+                            <td>
+                                <form method="post" action="{{ path('app_cart_quantity', {id: product.id}) }}" class="row">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                                    <input type="number" name="quantity" value="{{ quantity }}" min="0" max="50" aria-label="Quantité">
+                                    <button class="btn small secondary" type="submit">Mettre à jour</button>
+                                    <button class="btn small danger" type="submit" name="quantity" value="0">Retirer</button>
+                                </form>
+                            </td>
+                            <td class="num">{{ (product.price * quantity)|money }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot><tr><td colspan="3">Total</td><td class="num">{{ total|money }}</td></tr></tfoot>
+            </table>
+            <p class="muted">Mettre la quantité à 0 retire le produit du panier.</p>
+        </div>
+
+        {% if missing > 0 %}
+            <div class="flash warning">Minimum de commande de {{ restaurant.minimumOrderAmount|money }} : il manque {{ missing|money }}.</div>
+        {% endif %}
+        {% if not restaurant.open %}
+            <div class="flash danger">{{ restaurant.name }} est fermé pour le moment : la commande ne peut pas être passée.</div>
+        {% endif %}
+
+        <div class="spread">
+            <form method="post" action="{{ path('app_cart_clear') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                <button class="btn danger" type="submit">Vider le panier</button>
+            </form>
+            <form method="post" action="{{ path('app_cart_checkout') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                {% if is_granted('ROLE_CUSTOMER') %}
+                    <button class="btn" type="submit" {{ missing > 0 or not restaurant.open ? 'disabled' }}>Passer commande · {{ total|money }}</button>
+                {% elseif app.user %}
+                    <span class="muted">Seul un compte client peut passer commande.</span>
+                {% else %}
+                    <span class="muted">Pour commander, il faut un compte :</span>
+                    <a class="btn secondary" href="{{ path('app_login') }}">Se connecter</a>
+                    <a class="btn" href="{{ path('app_register') }}">Créer un compte</a>
+                {% endif %}
+            </form>
+        </div>
+        <p class="muted">Le paiement est considéré comme effectué pour l'instant.</p>
+    {% endif %}
+{% endblock %}

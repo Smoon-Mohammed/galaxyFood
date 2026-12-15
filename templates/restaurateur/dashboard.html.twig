@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon restaurant{% endblock %}
+
+{% block body %}
+    <h1>{{ restaurant.name }}</h1>
+    <p class="lead">{{ restaurant.cuisineType }} · {{ restaurant.address }} · minimum de commande {{ restaurant.minimumOrderAmount|money }}</p>
+
+    <div class="card spread">
+        <div>
+            {% if restaurant.open %}
+                <span class="pill ok">Ouvert</span> Les clients voient votre restaurant et peuvent commander.
+            {% else %}
+                <span class="pill ko">Fermé</span> Votre restaurant n'apparaît pas aux clients.
+            {% endif %}
+        </div>
+        <form method="post" action="{{ path('restaurateur_toggle_open') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
+            <button class="btn {{ restaurant.open ? 'danger' }}" type="submit">{{ restaurant.open ? 'Fermer le restaurant' : 'Ouvrir le restaurant' }}</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="spread"><h2 style="margin:0">Dernières commandes</h2><a href="{{ path('restaurateur_orders') }}">Toutes les commandes</a></div>
+        {% include 'restaurateur/_orders_table.html.twig' with {orders: latestOrders} %}
+    </div>
+{% endblock %}

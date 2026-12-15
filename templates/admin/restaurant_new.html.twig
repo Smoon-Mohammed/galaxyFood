@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un restaurant{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('admin_restaurants') }}">← Restaurants</a></p>
+    <div class="card narrow">
+        <h1>Créer un restaurant</h1>
+        <p class="lead">Après la signature du contrat. Le restaurant est créé fermé : c'est le restaurateur qui l'ouvre.</p>
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            {{ form_widget(form) }}
+            <button class="btn" type="submit">Créer le restaurant</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

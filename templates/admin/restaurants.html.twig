@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Restaurants{% endblock %}
+
+{% block body %}
+    <div class="spread">
+        <h1>Restaurants partenaires</h1>
+        <a class="btn" href="{{ path('admin_restaurant_new') }}">Créer un restaurant</a>
+    </div>
+    <div class="card">
+        {% if restaurants is empty %}
+            <p class="muted">Aucun restaurant pour le moment.</p>
+        {% else %}
+            <table>
+                <thead><tr><th>Restaurant</th><th>Cuisine</th><th class="num">Minimum</th><th>Restaurateur</th><th>État</th><th></th></tr></thead>
+                <tbody>
+                    {% for restaurant in restaurants %}
+                        <tr>
+                            <td><strong>{{ restaurant.name }}</strong><br><span class="muted">{{ restaurant.address }}</span></td>
+                            <td>{{ restaurant.cuisineType }}</td>
+                            <td class="num">{{ restaurant.minimumOrderAmount|money }}</td>
+                            <td>{% if restaurant.owner %}{{ restaurant.owner.fullName }}{% else %}<span class="pill warn">compte à créer</span>{% endif %}</td>
+                            <td>{% if restaurant.open %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}</td>
+                            <td class="num"><a href="{{ path('admin_restaurant', {id: restaurant.id}) }}">Fiche</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

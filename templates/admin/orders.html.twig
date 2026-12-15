@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Toutes les commandes{% endblock %}
+
+{% block body %}
+    <h1>Toutes les commandes</h1>
+    <p class="lead">Pour le support : les commandes de tous les restaurants, en lecture seule.</p>
+    <div class="card">
+        {% if orders is empty %}
+            <p class="muted">Aucune commande pour le moment.</p>
+        {% else %}
+            <table>
+                <thead><tr><th>N°</th><th>Date</th><th>Restaurant</th><th>Client</th><th class="num">Total</th><th></th></tr></thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+                            <td>{{ order.placedAt|date('d/m/Y H:i', 'Europe/Paris') }}</td>
+                            <td>{{ order.restaurant.name }}</td>
+                            <td>{{ order.customer.fullName }}<br><span class="muted">{{ order.customer.email }}</span></td>
+                            <td class="num">{{ order.total|money }}</td>
+                            <td class="num"><a href="{{ path('admin_order', {id: order.id}) }}">Détail</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

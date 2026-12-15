@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Restaurants ouverts{% endblock %}
+
+{% block body %}
+    <h1>Les restaurants ouverts</h1>
+    <p class="lead">Des restaurants indépendants lyonnais. Choisissez, commandez, retrouvez vos commandes.</p>
+
+    {% if restaurants is empty %}
+        <div class="card">Aucun restaurant n'est ouvert pour le moment. Revenez un peu plus tard !</div>
+    {% else %}
+        <div class="grid">
+            {% for restaurant in restaurants %}
+                <a class="resto" href="{{ path('app_restaurant', {id: restaurant.id}) }}">
+                    <span class="pill">{{ restaurant.cuisineType }}</span>
+                    <h2>{{ restaurant.name }}</h2>
+                    <div class="muted">{{ restaurant.address }}</div>
+                    <div style="margin-top:10px">Minimum de commande : <strong>{{ restaurant.minimumOrderAmount|money }}</strong></div>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

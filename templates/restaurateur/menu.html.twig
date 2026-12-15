@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ma carte{% endblock %}
+
+{% block body %}
+    <div class="spread">
+        <h1>Ma carte</h1>
+        <a class="btn" href="{{ path('restaurateur_product_new') }}">Ajouter un produit</a>
+    </div>
+    <p class="lead">Masquez un produit en rupture : il ne pourra plus être commandé.</p>
+
+    {% if restaurant.products is empty %}
+        <div class="card">Votre carte est vide. Ajoutez vos entrées, plats, desserts et boissons.</div>
+    {% else %}
+        <div class="card">
+            <table>
+                <thead><tr><th>Rubrique</th><th>Produit</th><th class="num">Prix</th><th>État</th><th></th></tr></thead>
+                <tbody>
+                    {% for product in restaurant.products %}
+                        <tr>
+                            <td>{{ product.section.label }}</td>
+                            <td><strong>{{ product.name }}</strong>{% if product.description %}<br><span class="muted">{{ product.description }}</span>{% endif %}</td>
+                            <td class="num">{{ product.price|money }}</td>
+                            <td>{% if product.available %}<span class="pill ok">proposé</span>{% else %}<span class="pill ko">masqué</span>{% endif %}</td>
+                            <td class="num">
+                                <div class="row" style="justify-content:flex-end">
+                                    <a class="btn small secondary" href="{{ path('restaurateur_product_edit', {id: product.id}) }}">Modifier</a>
+                                    <form method="post" action="{{ path('restaurateur_product_toggle', {id: product.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
+                                        <button class="btn small {{ product.available ? 'danger' : 'secondary' }}" type="submit">{{ product.available ? 'Masquer' : 'Proposer' }}</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

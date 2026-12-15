@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commandes reçues{% endblock %}
+
+{% block body %}
+    <h1>Commandes reçues</h1>
+    <p class="lead">Les commandes de {{ restaurant.name }}, et seulement les siennes.</p>
+    <div class="card">{% include 'restaurateur/_orders_table.html.twig' %}</div>
+{% endblock %}

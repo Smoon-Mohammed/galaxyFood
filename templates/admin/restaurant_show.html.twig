@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ restaurant.name }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('admin_restaurants') }}">← Restaurants</a></p>
+    <h1>{{ restaurant.name }}</h1>
+    <p class="lead">
+        {{ restaurant.cuisineType }} · {{ restaurant.address }} · minimum {{ restaurant.minimumOrderAmount|money }} ·
+        {% if restaurant.open %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}
+    </p>
+
+    <div class="card">
+        <h2 style="margin-top:0">Restaurateur</h2>
+        {% if restaurant.owner %}
+            <p>{{ restaurant.owner.fullName }} · {{ restaurant.owner.email }}</p>
+        {% else %}
+            <p class="muted">Créez le compte personnel du restaurateur, puis envoyez-lui ses accès.</p>
+            <div class="narrow">
+                {{ form_start(form) }}
+            {{ form_errors(form) }}
+                    {{ form_widget(form) }}
+                    <button class="btn" type="submit">Créer le compte restaurateur</button>
+                {{ form_end(form) }}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2 style="margin-top:0">Carte (lecture seule)</h2>
+        <p class="muted">La carte est gérée par le restaurateur : les opérations ne la modifient pas.</p>
+        {% if restaurant.products is empty %}
+            <p class="muted">Carte vide.</p>
+        {% else %}
+            <table>
+                <thead><tr><th>Rubrique</th><th>Produit</th><th class="num">Prix</th><th>État</th></tr></thead>
+                <tbody>
+                    {% for product in restaurant.products %}
+                        <tr>
+                            <td>{{ product.section.label }}</td>
+                            <td>{{ product.name }}</td>
+                            <td class="num">{{ product.price|money }}</td>
+                            <td>{% if product.available %}<span class="pill ok">proposé</span>{% else %}<span class="pill ko">masqué</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

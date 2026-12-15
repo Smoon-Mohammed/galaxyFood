@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande #{{ order.id }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ back }}">← Retour</a></p>
+    <h1>Commande #{{ order.id }}</h1>
+    <p class="lead">
+        Passée le {{ order.placedAt|date('d/m/Y à H:i', 'Europe/Paris') }} chez <strong>{{ order.restaurant.name }}</strong>
+        par {{ order.customer.fullName }} · <span class="pill ok">payée</span>
+    </p>
+    <div class="card">
+        <table>
+            <thead><tr><th>Produit</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead>
+            <tbody>
+                {% for line in order.lines %}
+                    <tr>
+                        <td>{{ line.productName }}</td>
+                        <td class="num">{{ line.quantity }}</td>
+                        <td class="num">{{ line.unitPrice|money }}</td>
+                        <td class="num">{{ line.lineTotal|money }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot><tr><td colspan="3">Total</td><td class="num">{{ order.total|money }}</td></tr></tfoot>
+        </table>
+        <p class="muted">Les prix sont ceux du jour de la commande : ils ne changent pas si la carte change.</p>
+    </div>
+{% endblock %}
