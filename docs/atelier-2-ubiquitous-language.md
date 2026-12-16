@@ -1,9 +1,9 @@
 # FoodGalaxy – Atelier 2 : Ubiquitous Language
 
 > Sources : fiche contexte, Atelier 1 partie 2 (mois 2 à 6 + note de la comptabilité).
-> État du code au 15/12/2026 : le projet Symfony `food-galaxy` ne contient qu'un `BaseController` de démo.
-> **Aucun terme métier n'est encore dans le code**, d'où les « — » dans la colonne « Nom dans votre code aujourd'hui ».
-> On profite de ce moment pour fixer les noms **avant** d'écrire la première entité.
+> État du code au 15/12/2026 : la v1 (mois 1) de l'application Symfony `food-galaxy` est en place.
+> La colonne « Nom dans votre code aujourd'hui » donne le nom réellement utilisé ; « — » veut dire que la notion n'existe pas encore (mois 2 à 6).
+> Quand les deux colonnes diffèrent, c'est un écart à corriger (voir le bilan).
 
 ---
 
@@ -15,14 +15,14 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 
 | Terme retenu | Définition en une phrase | Qui l'emploie | Mots à ne plus utiliser | Nom dans votre code aujourd'hui | Nom à utiliser désormais |
 |---|---|---|---|---|---|
-| **Client** 🔴 | Personne qui commande des plats sur le site ou l'application mobile. | Produit, support, marketing | utilisateur, consommateur, acheteur, « client de l'application » | — | `Customer` |
-| **Restaurant** 🔴 | Établissement partenaire qui prépare les plats et reçoit un versement chaque lundi. | Tous (pour la comptabilité, c'est « le client de FoodGalaxy ») | resto, partenaire, « client » (dans la bouche de la compta) | — | `Restaurant` |
+| **Client** 🔴 | Personne qui commande des plats sur le site ou l'application mobile. | Produit, support, marketing | utilisateur, consommateur, acheteur, « client de l'application » | `User` (rôle `ROLE_CUSTOMER`) | `Customer` |
+| **Restaurant** 🔴 | Établissement partenaire qui prépare les plats et reçoit un versement chaque lundi. | Tous (pour la comptabilité, c'est « le client de FoodGalaxy ») | resto, partenaire, « client » (dans la bouche de la compta) | `Restaurant` | `Restaurant` |
 | **Livreur** | Coursier recruté par FoodGalaxy qui récupère le repas au restaurant et le livre au client. | Opérations, support | coursier, rider, chauffeur | — | `Courier` |
-| **Plat** | Article de la carte d'un restaurant, avec un prix de carte. | Restaurant, client | produit, article, item | — | `Dish` |
-| **Carte** | Liste des plats proposés par un restaurant, avec leurs prix. | Restaurant, client | menu, catalogue | — | `Menu` |
-| **Panier** | Sélection de plats d'un client qui n'est pas encore une commande. | Produit, client | commande en cours, brouillon | — | `Cart` |
-| **Commande** | Panier validé et payé par le client, à traiter par un restaurant. | Tous | ordre, achat | — | `Order` |
-| **Passer commande** 🔴 | Action du client qui transforme son panier en commande et déclenche le paiement. | Client, produit, API mobile | « valider » (le panier), « confirmer » | — | `PlaceOrder` (commande) / `OrderPlaced` (événement) |
+| **Plat** | Article de la carte d'un restaurant, avec un prix de carte. | Restaurant, client | produit, article, item | `Product` | `Dish` |
+| **Carte** | Liste des plats proposés par un restaurant, avec leurs prix. | Restaurant, client | menu, catalogue | `Restaurant::getAvailableMenu()` + `MenuSection` | `Menu` |
+| **Panier** | Sélection de plats d'un client qui n'est pas encore une commande. | Produit, client | commande en cours, brouillon | `Cart` | `Cart` |
+| **Commande** | Panier validé et payé par le client, à traiter par un restaurant. | Tous | ordre, achat | `Order` | `Order` |
+| **Passer commande** 🔴 | Action du client qui transforme son panier en commande et déclenche le paiement. | Client, produit, API mobile | « valider » (le panier), « confirmer » | `PlaceOrder` / `Order::place()` | `PlaceOrder` (commande) / `OrderPlaced` (événement) |
 | **Accepter la commande** 🔴 | Action du restaurant qui s'engage à préparer la commande, dans un délai de 3 minutes. | Restaurant, opérations | « valider » (la commande), confirmer | — | `AcceptOrder` / `OrderAccepted` |
 | **Délai d'acceptation** | Les 3 minutes dont dispose le restaurant pour accepter une commande. | Opérations, restaurant | timeout, délai de validation | — | `AcceptanceDeadline` |
 | **Commande expirée** | Commande non acceptée par le restaurant dans le délai d'acceptation. | Opérations, système | « annulée au bout de 3 min », timeout | — | `OrderExpired` |
@@ -35,8 +35,8 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Frais de livraison** | Montant fixe de 2,99 € payé par le client pour chaque commande. | Produit, compta | livraison (au sens du prix), port | — | `DeliveryFee` |
 | **Code promo** | Code saisi par le client qui donne droit à une réduction (ex. PIZZA5). | Marketing, client | coupon, bon, voucher | — | `PromoCode` |
 | **Réduction** | Montant retiré du montant des plats grâce à un code promo, jamais sur les frais de livraison, et payé par FoodGalaxy. | Marketing, compta | remise, promo, discount | — | `Discount` |
-| **Prix de carte** | Prix d'un plat tel que fixé par le restaurant, avant toute réduction. | Restaurant, compta | prix normal, prix public | — | `MenuPrice` |
-| **Montant des plats** | Somme des plats d'une commande au prix de carte, soit ce que vaut la commande pour le restaurant. | Compta, restaurant | « total » | — | `DishesAmount` |
+| **Prix de carte** | Prix d'un plat tel que fixé par le restaurant, avant toute réduction. | Restaurant, compta | prix normal, prix public | `Product::price` | `MenuPrice` |
+| **Montant des plats** | Somme des plats d'une commande au prix de carte, soit ce que vaut la commande pour le restaurant. | Compta, restaurant | « total » | `Order::total` | `DishesAmount` |
 | **Montant payé** | Ce que paie le client : montant des plats − réduction + frais de livraison. | Client, produit, paiement | « total », prix TTC | — | `AmountPaid` |
 | **Commission** | Pourcentage (15 % par défaut, moins selon contrat) prélevé au restaurant sur le montant des plats, jamais sur la livraison. | Compta | frais, marge, com' | — | `Commission` (taux : `CommissionRate`) |
 | **Revenu FoodGalaxy** | Ce que gagne FoodGalaxy sur une commande : commission − réduction. | Compta, direction | « total », marge, gain | — | `PlatformRevenue` |
@@ -44,7 +44,7 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Remboursement** | Restitution au client du montant payé. | Support, paiement | annulation du paiement, avoir | — | `Refund` / `CustomerRefunded` |
 | **Versement** 🔴 | Virement du lundi à un restaurant : montant des plats des commandes livrées de la semaine − commission. | Compta, restaurant | « payer le restaurant », reversement, paiement | — | `Payout` |
 | **Rémunération de course** | Somme due au livreur pour une course effectuée. | Opérations, livreur | « la course compte », paie | — | `CourierEarning` |
-| **Espace restaurant** | Interface où le restaurant reçoit et accepte ses commandes. | Restaurant, opérations | back-office, dashboard, tablette | — | `RestaurantPortal` |
+| **Espace restaurant** | Interface où le restaurant reçoit et accepte ses commandes. | Restaurant, opérations | back-office, dashboard, tablette | `RestaurateurController` (/espace-restaurant) | `RestaurantPortal` |
 | **Application livreur** 🔴 | Application où le livreur voit ses courses et déclare la livraison. | Livreur, opérations | « l'application » | — | `CourierApp` |
 | **Application mobile client** 🔴 | Application du client, réalisée par une autre entreprise, qui passe par l'API FoodGalaxy. | Produit, prestataire externe | « l'application », l'appli | — | `CustomerApp` (canal `mobile`) |
 | **Canal** | Origine d'une commande : site ou application mobile client, avec les mêmes règles dans les deux cas. | Produit | plateforme, support | — | `SalesChannel` (`web`, `mobile`) |
@@ -254,3 +254,4 @@ Le point central : **seule la Prise de commande change le statut de la commande.
 - **Le fait qui manquait le samedi soir** : « Commande acceptée » **avant** « Livreur attribué » (et « Livreur prévenu de l'annulation »).
   **La règle qui l'aurait évité** : **R1** (si la commande n'est pas acceptée, aucun livreur ne lui est attribué) et **R3** (si la commande est annulée, elle ne peut plus être livrée).
 - **Groupes reliés** : 6 groupes, reliés par les flèches du schéma 4.3.
+- **Écarts entre le code v1 et le glossaire** : `Product` → `Dish`, `User` (client) → `Customer`, `Order::total` → `DishesAmount`. À renommer avant le mois 2, quand les frais de livraison et les réductions feront apparaître plusieurs « totaux ».

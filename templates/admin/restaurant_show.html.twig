@@ -7,7 +7,7 @@
     <h1>{{ restaurant.name }}</h1>
     <p class="lead">
         {{ restaurant.cuisineType }} · {{ restaurant.address }} · minimum {{ restaurant.minimumOrderAmount|money }} ·
-        {% if restaurant.open %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}
+        {% if restaurant.isOpen %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}
     </p>
 
     <div class="card">

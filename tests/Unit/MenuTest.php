@@ -2,10 +2,10 @@
 
 namespace App\Tests\Unit;
 
-use App\Entity\MenuSection;
-use App\Entity\Product;
-use App\Entity\Restaurant;
-use App\Entity\User;
+use App\Catalog\Domain\MenuSection;
+use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Restaurant;
+use App\Identity\Domain\User;
 use PHPUnit\Framework\TestCase;
 
 final class MenuTest extends TestCase

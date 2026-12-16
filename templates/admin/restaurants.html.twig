@@ -20,7 +20,7 @@
                             <td>{{ restaurant.cuisineType }}</td>
                             <td class="num">{{ restaurant.minimumOrderAmount|money }}</td>
                             <td>{% if restaurant.owner %}{{ restaurant.owner.fullName }}{% else %}<span class="pill warn">compte à créer</span>{% endif %}</td>
-                            <td>{% if restaurant.open %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}</td>
+                            <td>{% if restaurant.isOpen %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}</td>
                             <td class="num"><a href="{{ path('admin_restaurant', {id: restaurant.id}) }}">Fiche</a></td>
                         </tr>
                     {% endfor %}

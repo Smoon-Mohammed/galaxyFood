@@ -17,13 +17,27 @@ doctrine:
         identity_generation_preferences:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
+        # Un mapping par contexte. Le domaine ne contient aucune annotation Doctrine :
+        # le lien avec la base est décrit en XML dans la couche Infrastructure.
         mappings:
-            App:
-                type: attribute
+            Identity:
+                type: xml
                 is_bundle: false
-                dir: '%kernel.project_dir%/src/Entity'
-                prefix: 'App\Entity'
-                alias: App
+                dir: '%kernel.project_dir%/src/Identity/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Identity\Domain'
+                alias: Identity
+            Catalog:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Catalog/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Catalog\Domain'
+                alias: Catalog
+            Ordering:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Ordering/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Ordering\Domain'
+                alias: Ordering
         controller_resolver:
             auto_mapping: false
 

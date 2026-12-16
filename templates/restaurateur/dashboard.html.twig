@@ -8,7 +8,7 @@
 
     <div class="card spread">
         <div>
-            {% if restaurant.open %}
+            {% if restaurant.isOpen %}
                 <span class="pill ok">Ouvert</span> Les clients voient votre restaurant et peuvent commander.
             {% else %}
                 <span class="pill ko">Fermé</span> Votre restaurant n'apparaît pas aux clients.
@@ -16,7 +16,7 @@
         </div>
         <form method="post" action="{{ path('restaurateur_toggle_open') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
-            <button class="btn {{ restaurant.open ? 'danger' }}" type="submit">{{ restaurant.open ? 'Fermer le restaurant' : 'Ouvrir le restaurant' }}</button>
+            <button class="btn {{ restaurant.isOpen ? 'danger' }}" type="submit">{{ restaurant.isOpen ? 'Fermer le restaurant' : 'Ouvrir le restaurant' }}</button>
         </form>
     </div>
 

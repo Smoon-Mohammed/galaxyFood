@@ -15,7 +15,7 @@ Périmètre : les annexes A à F du mois 1. Rien des mois 2 à 6 (« Ne cherchez
 | Règle | Source | Code | Test |
 |---|---|---|---|
 | Il faut un compte pour commander | A | `security.yaml` (`/panier/commander`), `Order::place` | `testOnlyACustomerAccountCanOrder` |
-| On ne montre que les restaurants ouverts | A, F P3 | `RestaurantRepository::findOpen`, `RestaurantController` | — |
+| On ne montre que les restaurants ouverts | A, F P3 | `RestaurantRepository::open`, `RestaurantController` | — |
 | Un panier = un seul restaurant | A, C 4.1 | `Cart::add`, `Order::place` | `testACartOnlyHoldsOneRestaurant`, `testAnOrderOnlyContainsProductsOfItsRestaurant` |
 | Minimum propre à chaque restaurant, sur le prix des produits | B, C 4.3 | `Restaurant::minimumOrderAmount`, `Order::place` | `testEachRestaurantHasItsOwnMinimum`, `testAnOrderBelowTheRestaurantMinimumIsRefused` |
 | Le minimum se voit avant de remplir le panier | F P15 | liste et page restaurant | — |
@@ -26,10 +26,10 @@ Périmètre : les annexes A à F du mois 1. Rien des mois 2 à 6 (« Ne cherchez
 | 4 rubriques exactement | B | `MenuSection` | `testThereAreExactlyFourSections` |
 | Total = somme quantité × prix unitaire, au centime | D | montants en centimes (entiers), `Order::place` | `testTheTotalIsTheSumOfQuantityTimesUnitPriceToTheCent` |
 | Une ligne à 0 n'existe pas, mettre 0 retire du panier | D, F P18 | `OrderLine`, `Cart::changeQuantity` | `testALineWithZeroQuantityDoesNotExist`, `testSettingTheQuantityToZeroRemovesTheProduct` |
-| Un restaurateur = un restaurant, il ne voit que le sien | B, C 5.2 | `Restaurant::assignOwner`, `RestaurateurController::denyUnlessMine` | `testOneRestaurateurManagesOneRestaurant` |
+| Un restaurateur = un restaurant, il ne voit que le sien | B, C 5.2 | `Restaurant::assignOwner`, `CurrentRestaurant::denyUnlessMine` | `testOneRestaurateurManagesOneRestaurant` |
 | Le client ne voit que ses commandes | F P9 | `CustomerOrderController` | `testACustomerOnlyOwnsTheirOrders` |
-| FoodGalaxy crée le restaurant puis le compte | C 5.1, E | `AdminController` | — |
-| Les opérations voient tout, ne modifient rien | E | `AdminController` (aucune route d'écriture sur commandes / cartes) | — |
+| FoodGalaxy crée le restaurant puis le compte | C 5.1, E | `CreateRestaurant`, `CreateRestaurateurAccount` | — |
+| Les opérations voient tout, ne modifient rien | E | `AdminRestaurantController`, `AdminOrderController` (aucune route d'écriture sur commandes / cartes) | — |
 | Paiement simulé : la commande est payée | A | `PlaceOrder` | — |
 
 ## Contradictions tranchées
@@ -56,3 +56,7 @@ Périmètre : les annexes A à F du mois 1. Rien des mois 2 à 6 (« Ne cherchez
   - le mot de passe MySQL est dans `.env.local.php` (ignoré par git). Apache l'exécute au lieu de l'afficher, il ne fuit donc pas. Un `.env.local` en texte serait téléchargeable : ne pas en créer.
   - après une modification de `.env`, relancer `composer dump-env dev`.
 - Après un `cache:clear`, rendre `var/` accessible à Apache : `chmod -R a+rwX var`.
+
+## Architecture
+
+Le code est rangé par contexte (Identity, Catalog, Ordering, Shared), puis par couche (Domain, Application, Infrastructure). Explications détaillées : [architecture-ddd.md](architecture-ddd.md).

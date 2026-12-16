@@ -2,12 +2,12 @@
 
 namespace App\Tests\Unit;
 
-use App\Entity\MenuSection;
-use App\Entity\Order;
-use App\Entity\Product;
-use App\Entity\Restaurant;
-use App\Entity\User;
-use App\Ordering\OrderRefused;
+use App\Catalog\Domain\MenuSection;
+use App\Ordering\Domain\Order;
+use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Restaurant;
+use App\Identity\Domain\User;
+use App\Ordering\Domain\OrderRefused;
 use PHPUnit\Framework\TestCase;
 
 /**

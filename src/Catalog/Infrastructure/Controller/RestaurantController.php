@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Catalog\Infrastructure\Controller;
+
+use App\Catalog\Domain\Restaurant;
+use App\Ordering\Domain\CartRepository;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/** La carte d'un restaurant, vue par le client. */
+final class RestaurantController extends AbstractController
+{
+    #[Route('/restaurants/{id}', name: 'app_restaurant', requirements: ['id' => '\d+'])]
+    public function show(Restaurant $restaurant, CartRepository $carts): Response
+    {
+        if (!$restaurant->isOpen()) {
+            $this->addFlash('warning', sprintf('%s est fermé pour le moment.', $restaurant->getName()));
+
+            return $this->redirectToRoute('app_home');
+        }
+
+        $cart = $carts->get();
+
+        return $this->render('restaurant/show.html.twig', [
+            'restaurant' => $restaurant,
+            'menu' => $restaurant->getAvailableMenu(),
+            'cart' => $cart,
+            'cartIsElsewhere' => null !== $cart->getRestaurantId() && $cart->getRestaurantId() !== $restaurant->getId(),
+        ]);
+    }
+}

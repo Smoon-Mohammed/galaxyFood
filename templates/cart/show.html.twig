@@ -44,7 +44,7 @@
         {% if missing > 0 %}
             <div class="flash warning">Minimum de commande de {{ restaurant.minimumOrderAmount|money }} : il manque {{ missing|money }}.</div>
         {% endif %}
-        {% if not restaurant.open %}
+        {% if not restaurant.isOpen %}
             <div class="flash danger">{{ restaurant.name }} est fermé pour le moment : la commande ne peut pas être passée.</div>
         {% endif %}
 
@@ -56,7 +56,7 @@
             <form method="post" action="{{ path('app_cart_checkout') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
                 {% if is_granted('ROLE_CUSTOMER') %}
-                    <button class="btn" type="submit" {{ missing > 0 or not restaurant.open ? 'disabled' }}>Passer commande · {{ total|money }}</button>
+                    <button class="btn" type="submit" {{ missing > 0 or not restaurant.isOpen ? 'disabled' }}>Passer commande · {{ total|money }}</button>
                 {% elseif app.user %}
                     <span class="muted">Seul un compte client peut passer commande.</span>
                 {% else %}

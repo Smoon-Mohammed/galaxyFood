@@ -2,8 +2,8 @@
 
 namespace App\Tests\Unit;
 
-use App\Ordering\Cart;
-use App\Ordering\CartBelongsToAnotherRestaurant;
+use App\Ordering\Domain\Cart;
+use App\Ordering\Domain\CartBelongsToAnotherRestaurant;
 use PHPUnit\Framework\TestCase;
 
 final class CartTest extends TestCase
