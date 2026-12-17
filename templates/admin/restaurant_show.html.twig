@@ -29,18 +29,18 @@
     <div class="card">
         <h2>Carte (lecture seule)</h2>
         <p class="muted">La carte est gérée par le restaurateur : les opérations ne la modifient pas.</p>
-        {% if restaurant.products is empty %}
+        {% if restaurant.dishes is empty %}
             <p class="muted">Carte vide.</p>
         {% else %}
             <table class="stack">
-                <thead><tr><th>Rubrique</th><th>Produit</th><th class="num">Prix</th><th>État</th></tr></thead>
+                <thead><tr><th>Rubrique</th><th>Plat</th><th class="num">Prix</th><th>État</th></tr></thead>
                 <tbody>
-                    {% for rubrique in restaurant.fullMenu %}{% for product in rubrique.products %}
+                    {% for rubrique in restaurant.fullMenu %}{% for dish in rubrique.dishes %}
                         <tr>
-                            <td data-label="Rubrique">{{ product.section.label }}</td>
-                            <td data-label="Produit"><strong>{{ product.name }}</strong></td>
-                            <td class="num" data-label="Prix">{{ product.price|money }}</td>
-                            <td data-label="État">{% if product.available %}<span class="pill ok">proposé</span>{% else %}<span class="pill ko">masqué</span>{% endif %}</td>
+                            <td data-label="Rubrique">{{ dish.section.label }}</td>
+                            <td data-label="Plat"><strong>{{ dish.name }}</strong></td>
+                            <td class="num" data-label="Prix">{{ dish.price|money }}</td>
+                            <td data-label="État">{% if dish.available %}<span class="pill ok">proposé</span>{% else %}<span class="pill ko">masqué</span>{% endif %}</td>
                         </tr>
                     {% endfor %}{% endfor %}
                 </tbody>

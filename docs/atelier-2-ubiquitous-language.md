@@ -1,9 +1,10 @@
 # FoodGalaxy – Atelier 2 : Ubiquitous Language
 
 > Sources : fiche contexte, Atelier 1 partie 2 (mois 2 à 6 + note de la comptabilité).
-> État du code au 15/12/2026 : la v1 (mois 1) de l'application Symfony `food-galaxy` est en place.
+> État du code au 17/12/2026 : la v1 (mois 1), les value objects (atelier 3) et le renommage du glossaire sont en place.
 > La colonne « Nom dans votre code aujourd'hui » donne le nom réellement utilisé ; « — » veut dire que la notion n'existe pas encore (mois 2 à 6).
 > Quand les deux colonnes diffèrent, c'est un écart à corriger (voir le bilan).
+> **Numérotation :** les règles trouvées par l'équipe s'appellent E1 à E16. Les numéros R sont réservés à la liste officielle distribuée après la restitution (voir 3.7).
 
 ---
 
@@ -18,7 +19,7 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Client** 🔴 | Personne qui commande des plats sur le site ou l'application mobile. | Produit, support, marketing | utilisateur, consommateur, acheteur, « client de l'application » | `User` (rôle `ROLE_CUSTOMER`) | `Customer` |
 | **Restaurant** 🔴 | Établissement partenaire qui prépare les plats et reçoit un versement chaque lundi. | Tous (pour la comptabilité, c'est « le client de FoodGalaxy ») | resto, partenaire, « client » (dans la bouche de la compta) | `Restaurant` | `Restaurant` |
 | **Livreur** | Coursier recruté par FoodGalaxy qui récupère le repas au restaurant et le livre au client. | Opérations, support | coursier, rider, chauffeur | — | `Courier` |
-| **Plat** | Article de la carte d'un restaurant, avec un prix de carte. | Restaurant, client | produit, article, item | `Product` | `Dish` |
+| **Plat** | Article de la carte d'un restaurant, avec un prix de carte. | Restaurant, client | produit, article, item | `Dish` | `Dish` |
 | **Carte** | Liste des plats proposés par un restaurant, avec leurs prix. | Restaurant, client | menu, catalogue | `Restaurant::getAvailableMenu()` + `MenuSection` | `Menu` |
 | **Panier** | Sélection de plats d'un client qui n'est pas encore une commande. | Produit, client | commande en cours, brouillon | `Cart` | `Cart` |
 | **Commande** | Panier validé et payé par le client, à traiter par un restaurant. | Tous | ordre, achat | `Order` | `Order` |
@@ -35,8 +36,8 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Frais de livraison** | Montant fixe de 2,99 € payé par le client pour chaque commande. | Produit, compta | livraison (au sens du prix), port | — | `DeliveryFee` |
 | **Code promo** | Code saisi par le client qui donne droit à une réduction (ex. PIZZA5). | Marketing, client | coupon, bon, voucher | — | `PromoCode` |
 | **Réduction** | Montant retiré du montant des plats grâce à un code promo, jamais sur les frais de livraison, et payé par FoodGalaxy. | Marketing, compta | remise, promo, discount | — | `Discount` |
-| **Prix de carte** | Prix d'un plat tel que fixé par le restaurant, avant toute réduction. | Restaurant, compta | prix normal, prix public | `Product::price` | `MenuPrice` |
-| **Montant des plats** | Somme des plats d'une commande au prix de carte, soit ce que vaut la commande pour le restaurant. | Compta, restaurant | « total » | `Order::total` | `DishesAmount` |
+| **Prix de carte** | Prix d'un plat tel que fixé par le restaurant, avant toute réduction. | Restaurant, compta | prix normal, prix public | `Dish::price` (un `Money`) | `Dish::price` |
+| **Montant des plats** | Somme des plats d'une commande au prix de carte, soit ce que vaut la commande pour le restaurant. | Compta, restaurant | « total » | `Order::dishesAmount` | `DishesAmount` |
 | **Montant payé** | Ce que paie le client : montant des plats − réduction + frais de livraison. | Client, produit, paiement | « total », prix TTC | — | `AmountPaid` |
 | **Commission** | Pourcentage (15 % par défaut, moins selon contrat) prélevé au restaurant sur le montant des plats, jamais sur la livraison. | Compta | frais, marge, com' | — | `Commission` (taux : `CommissionRate`) |
 | **Revenu FoodGalaxy** | Ce que gagne FoodGalaxy sur une commande : commission − réduction. | Compta, direction | « total », marge, gain | — | `PlatformRevenue` |
@@ -128,41 +129,41 @@ Commande passée → Livreur attribué (trop tôt !) → [restaurant cuisine san
 
 | N° | Règle | Source | Évite |
 |---|---|---|---|
-| **R1** | Si la commande n'est pas acceptée, aucun livreur ne lui est attribué. | Mois 5 + samedi M4 | 🟥9 |
-| **R2** | Si la commande n'est pas acceptée, le client ne voit aucun message de livraison. | Samedi M4 | 🟥10 |
-| **R3** | Si la commande est annulée, elle ne peut plus être livrée. | Samedi M1, M3 | 🟥1 |
-| **R4** | Si la commande est annulée, le livreur attribué est prévenu immédiatement et sa course est arrêtée. | Samedi M3 | 🟥6 |
-| **R5** | Si la commande est annulée, le restaurant est prévenu dans son espace restaurant. | Samedi M2 | 🟥3 |
-| **R6** | Si la commande est annulée, le client est prévenu. | Samedi M4 | 🟥11 |
-| **R7** | Si la commande est annulée, le code promo utilisé est rendu au client. | Mois 2 + samedi M1 | 🟥2 |
-| **R8** | Si 2 minutes passent sans acceptation, le restaurant reçoit une alerte. | Mois 4 + samedi M2 | 🟥3, 🟥4 |
-| **R9** | Si le repas a été récupéré, la commande ne peut plus expirer ni être annulée automatiquement. | Samedi (scénario) | 🟥1 |
-| **R10** | Si le livreur déclare une livraison, elle n'est enregistrée que si la commande est au statut « repas récupéré ». | Mois 5 + samedi M3 | 🟥7 |
-| **R11** | Si la commande est livrée, son montant des plats moins la commission entre dans le versement du lundi. | Note compta | 🟥5 |
-| **R12** | Si la commande est annulée, elle n'entre pas dans le versement. | Note compta | 🟥5 |
-| **R13** | Si le restaurant n'a pas accepté dans les 3 minutes, la commande expire. | Mois 4 | (règle existante, reformulée) |
-| **R14** | Si la commande expire, le client est remboursé du montant payé. | Mois 4 | (règle existante) |
-| **R15** | Si un code promo est appliqué, la réduction porte sur le montant des plats, jamais sur les frais de livraison. | Mois 2 | (règle existante) |
-| **R16** | Si la commande est livrée, la commission est calculée sur le montant des plats au prix de carte, avec le taux du contrat du restaurant. | Note compta | (règle existante) |
+| **E1** | Si la commande n'est pas acceptée, aucun livreur ne lui est attribué. | Mois 5 + samedi M4 | 🟥9 |
+| **E2** | Si la commande n'est pas acceptée, le client ne voit aucun message de livraison. | Samedi M4 | 🟥10 |
+| **E3** | Si la commande est annulée, elle ne peut plus être livrée. | Samedi M1, M3 | 🟥1 |
+| **E4** | Si la commande est annulée, le livreur attribué est prévenu immédiatement et sa course est arrêtée. | Samedi M3 | 🟥6 |
+| **E5** | Si la commande est annulée, le restaurant est prévenu dans son espace restaurant. | Samedi M2 | 🟥3 |
+| **E6** | Si la commande est annulée, le client est prévenu. | Samedi M4 | 🟥11 |
+| **E7** | Si la commande est annulée, le code promo utilisé est rendu au client. | Mois 2 + samedi M1 | 🟥2 |
+| **E8** | Si 2 minutes passent sans acceptation, le restaurant reçoit une alerte. | Mois 4 + samedi M2 | 🟥3, 🟥4 |
+| **E9** | Si le repas a été récupéré, la commande ne peut plus expirer ni être annulée automatiquement. | Samedi (scénario) | 🟥1 |
+| **E10** | Si le livreur déclare une livraison, elle n'est enregistrée que si la commande est au statut « repas récupéré ». | Mois 5 + samedi M3 | 🟥7 |
+| **E11** | Si la commande est livrée, son montant des plats moins la commission entre dans le versement du lundi. | Note compta | 🟥5 |
+| **E12** | Si la commande est annulée, elle n'entre pas dans le versement. | Note compta | 🟥5 |
+| **E13** | Si le restaurant n'a pas accepté dans les 3 minutes, la commande expire. | Mois 4 | (règle existante, reformulée) |
+| **E14** | Si la commande expire, le client est remboursé du montant payé. | Mois 4 | (règle existante) |
+| **E15** | Si un code promo est appliqué, la réduction porte sur le montant des plats, jamais sur les frais de livraison. | Mois 2 | (règle existante) |
+| **E16** | Si la commande est livrée, la commission est calculée sur le montant des plats au prix de carte, avec le taux du contrat du restaurant. | Note compta | (règle existante) |
 
 ### 3.4 User stories couvrant les règles
 
 | US | Story | Règles couvertes |
 |---|---|---|
-| US1 | En tant que **restaurant**, je veux accepter une commande dans mon espace avant de la cuisiner, afin qu'elle me soit attribuée et payée. | R13, R8 |
-| US2 | En tant que **restaurant**, je veux être alerté quand il reste 1 minute pour accepter, afin de ne pas perdre la commande. | R8 |
-| US3 | En tant que **restaurant**, je veux être prévenu quand une commande est annulée, afin de ne pas la préparer. | R5 |
-| US4 | En tant que **livreur**, je veux recevoir une course seulement pour une commande acceptée, afin de ne pas me déplacer pour rien. | R1 |
-| US5 | En tant que **livreur**, je veux être prévenu immédiatement si la commande de ma course est annulée, afin de ne pas récupérer le repas. | R4, R3 |
-| US6 | En tant que **livreur**, je veux déclarer la livraison seulement après avoir récupéré le repas, afin que ma course soit comptée. | R10, R9 |
-| US7 | En tant que **client**, je ne veux voir « votre livreur arrive » que si le restaurant a accepté ma commande. | R2 |
-| US8 | En tant que **client**, je veux être prévenu et remboursé si ma commande est annulée. | R6, R14 |
-| US9 | En tant que **client**, je veux récupérer mon code promo si ma commande est annulée, afin de pouvoir le réutiliser. | R7 |
-| US10 | En tant que **client** (site ou app mobile), je veux que mon code promo réduise le prix des plats mais pas la livraison. | R15 |
-| US11 | En tant que **comptable**, je veux que seules les commandes livrées entrent dans le versement du lundi, afin de payer les restaurants correctement. | R11, R12 |
-| US12 | En tant que **comptable**, je veux que la commission soit calculée avec le taux du contrat de chaque restaurant. | R16 |
+| US1 | En tant que **restaurant**, je veux accepter une commande dans mon espace avant de la cuisiner, afin qu'elle me soit attribuée et payée. | E13, E8 |
+| US2 | En tant que **restaurant**, je veux être alerté quand il reste 1 minute pour accepter, afin de ne pas perdre la commande. | E8 |
+| US3 | En tant que **restaurant**, je veux être prévenu quand une commande est annulée, afin de ne pas la préparer. | E5 |
+| US4 | En tant que **livreur**, je veux recevoir une course seulement pour une commande acceptée, afin de ne pas me déplacer pour rien. | E1 |
+| US5 | En tant que **livreur**, je veux être prévenu immédiatement si la commande de ma course est annulée, afin de ne pas récupérer le repas. | E4, E3 |
+| US6 | En tant que **livreur**, je veux déclarer la livraison seulement après avoir récupéré le repas, afin que ma course soit comptée. | E10, E9 |
+| US7 | En tant que **client**, je ne veux voir « votre livreur arrive » que si le restaurant a accepté ma commande. | E2 |
+| US8 | En tant que **client**, je veux être prévenu et remboursé si ma commande est annulée. | E6, E14 |
+| US9 | En tant que **client**, je veux récupérer mon code promo si ma commande est annulée, afin de pouvoir le réutiliser. | E7 |
+| US10 | En tant que **client** (site ou app mobile), je veux que mon code promo réduise le prix des plats mais pas la livraison. | E15 |
+| US11 | En tant que **comptable**, je veux que seules les commandes livrées entrent dans le versement du lundi, afin de payer les restaurants correctement. | E11, E12 |
+| US12 | En tant que **comptable**, je veux que la commission soit calculée avec le taux du contrat de chaque restaurant. | E16 |
 
-Toutes les règles R1 à R16 sont couvertes par au moins une user story.
+Toutes les règles E1 à E16 sont couvertes par au moins une user story.
 
 ### 3.5 Qui décide qu'une commande est annulée, livrée ou payée ?
 
@@ -170,21 +171,43 @@ Toutes les règles R1 à R16 sont couvertes par au moins une user story.
 
 | Statut | Qui le déclenche | Qui le **décide** (seul à pouvoir l'enregistrer) | Responsable FoodGalaxy |
 |---|---|---|---|
-| **Annulée** | Expiration à 3 min (auto), refus du restaurant, client avant acceptation | La **Commande** (contexte Commande), uniquement tant que le repas n'est pas récupéré (R9) | Responsable des opérations |
-| **Livrée** | Le livreur, depuis son application | La **Commande**, qui accepte la déclaration du livreur seulement si le repas a été récupéré (R10). L'app livreur *propose*, la Commande *décide*. | Responsable des opérations |
+| **Annulée** | Expiration à 3 min (auto), client | La **Commande** (contexte Commande), uniquement tant que le repas n'est pas récupéré (E9) | Responsable des opérations |
+| **Livrée** | Le livreur, depuis son application | La **Commande**, qui accepte la déclaration du livreur seulement si le repas a été récupéré (E10). L'app livreur *propose*, la Commande *décide*. | Responsable des opérations |
 | **Payée par le client** | Le prestataire de paiement | Le contexte **Paiement** (`PaymentCaptured`, `CustomerRefunded`) | Responsable financier |
-| **Versée au restaurant** | Le lundi, automatiquement | La **Comptabilité**, à partir du seul fait `OrderDelivered` (R11, R12) | Comptable |
+| **Versée au restaurant** | Le lundi, automatiquement | La **Comptabilité**, à partir du seul fait `OrderDelivered` (E11, E12) | Comptable |
 
 ### 3.6 Points flous et hypothèses
 
 | Point flou | Hypothèse | Justification |
 |---|---|---|
 | Faut-il reverser au restaurant les 212 commandes du samedi ? | **Oui** : on les régularise en « livrées » et on les verse ; FoodGalaxy absorbe le remboursement déjà fait aux clients. | Le restaurant a préparé et le livreur a livré : l'erreur vient du système de FoodGalaxy, pas d'eux. |
-| Les courses du samedi sont-elles rémunérées au livreur ? | **Oui**, toute course où le repas a été récupéré est rémunérée. | Le livreur a fait le travail et n'avait pas été prévenu (R4 n'existait pas). |
+| Les courses du samedi sont-elles rémunérées au livreur ? | **Oui**, toute course où le repas a été récupéré est rémunérée. | Le livreur a fait le travail et n'avait pas été prévenu (E4 n'existait pas). |
 | Où est le taux de commission « parfois moins selon contrat » ? | Un taux par restaurant (`CommissionRate`), 15 % par défaut. | La note compta parle du contrat du restaurant. |
 | Un code promo est-il à usage unique par client ? | Oui, un usage par client. | « Son code PIZZA5 ne fonctionne plus » laisse penser qu'il était consommé. |
 | Que se passe-t-il si la réduction dépasse le montant des plats ? | Elle est plafonnée au montant des plats ; la livraison reste due. | Mois 2 : la réduction ne touche jamais la livraison. |
-| Le restaurant peut-il refuser une commande ? | Oui, explicitement (`OrderRejected`), ce qui donne une annulation immédiate. | C'est plus rapide que d'attendre 3 minutes, et c'est le même effet. |
+| Le restaurant peut-il refuser une commande ? | ~~Oui, explicitement~~ **Non** (R16c) : il ne répond pas et la commande est annulée au bout de 3 minutes. | Décision officielle de FoodGalaxy, qui remplace notre hypothèse. |
+
+
+### 3.7 La numérotation officielle (document « Les nouvelles règles »)
+
+À utiliser partout désormais, dans le code comme sur le board.
+
+| N° | Règle officielle | Chez nous |
+|---|---|---|
+| **R8** (précisée) | Le minimum de commande porte sur les plats, avant la réduction, sans la livraison. | — |
+| **R13** | Les frais de livraison sont de 2,99 € par commande. | glossaire |
+| **R14a** | Un code promo retire un montant fixe en euros. | glossaire |
+| **R14b** | La réduction porte sur les plats, jamais sur la livraison. | E15 |
+| **R14c** | Au pire, les plats sont gratuits ; la livraison reste payante. | hypothèse 3.6 |
+| **R14d** | Un seul code par commande. | — |
+| **R15** | L'application mobile passe commande, codes promo compris, exactement comme le site. | — |
+| **R16a** | Le restaurant doit accepter chaque commande. | US1 |
+| **R16b** | Sans réponse du restaurant en 3 minutes, la commande est annulée et le client remboursé. | E13, E14 |
+| **R16c** | Le restaurant ne peut pas refuser : il ne répond pas. | remplace l'hypothèse 3.6 |
+| **R17** | Dès qu'une commande est passée, un livreur disponible lui est attribué. | **contredite par E1** : c'est une cause du samedi soir |
+| **R18** | Le livreur indique quand il a livré. | E10 |
+
+Le remboursement lui-même est hors périmètre : on le considère comme fait. Les règles R20 à R24 (samedi soir) sont dans le corrigé de l'atelier 2 : **à recopier ici**, en face de nos E1 à E10.
 
 ---
 
@@ -241,17 +264,17 @@ flowchart LR
   PA -- Client remboursé --> CO
 ```
 
-Le point central : **seule la Prise de commande change le statut de la commande.** Restaurant et Livraison lui envoient des faits ; elle décide (R3, R9, R10) puis publie le résultat aux autres.
+Le point central : **seule la Prise de commande change le statut de la commande.** Restaurant et Livraison lui envoient des faits ; elle décide (E3, E9, E10) puis publie le résultat aux autres.
 
 ---
 
 ## Bilan à présenter
 
-- **Règles** : 16 (R1 à R16), chacune avec une condition et une source.
+- **Règles** : 16 (E1 à E16), chacune avec une condition et une source.
 - **User stories** : 12 (US1 à US12), toutes les règles sont couvertes.
 - **Un point flou + hypothèse** : les 212 commandes du samedi sont reversées au restaurant, car le restaurant et le livreur ont fait leur travail et l'erreur vient du système.
 - **Mots ambigus** : total, client, annulée, livrée, payée, valider, application, livraison.
 - **Le fait qui manquait le samedi soir** : « Commande acceptée » **avant** « Livreur attribué » (et « Livreur prévenu de l'annulation »).
-  **La règle qui l'aurait évité** : **R1** (si la commande n'est pas acceptée, aucun livreur ne lui est attribué) et **R3** (si la commande est annulée, elle ne peut plus être livrée).
+  **La règle qui l'aurait évité** : **E1** (si la commande n'est pas acceptée, aucun livreur ne lui est attribué) et **E3** (si la commande est annulée, elle ne peut plus être livrée).
 - **Groupes reliés** : 6 groupes, reliés par les flèches du schéma 4.3.
-- **Écarts entre le code v1 et le glossaire** : `Product` → `Dish`, `User` (client) → `Customer`, `Order::total` → `DishesAmount`. À renommer avant le mois 2, quand les frais de livraison et les réductions feront apparaître plusieurs « totaux ».
+- **Écarts entre le code et le glossaire** : `Product` → `Dish` et `Order::total` → `dishesAmount` sont corrigés. Il reste `User` : c'est le compte de connexion, commun au client, au restaurateur et aux opérations, et non le client seul.

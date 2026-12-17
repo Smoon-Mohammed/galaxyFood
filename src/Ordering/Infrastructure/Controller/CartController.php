@@ -2,7 +2,7 @@
 
 namespace App\Ordering\Infrastructure\Controller;
 
-use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Dish;
 use App\Identity\Domain\User;
 use App\Ordering\Application\AddToCart;
 use App\Ordering\Application\ChangeCartQuantity;
@@ -12,7 +12,7 @@ use App\Ordering\Application\ViewCart;
 use App\Ordering\Domain\Cart;
 use App\Ordering\Domain\CartBelongsToAnotherRestaurant;
 use App\Ordering\Domain\OrderRefused;
-use App\Ordering\Domain\ProductCannotBeOrdered;
+use App\Ordering\Domain\DishCannotBeOrdered;
 use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,32 +34,32 @@ final class CartController extends AbstractController
         return $this->render('cart/show.html.twig', [
             'restaurant' => $cart->restaurant,
             'items' => $cart->items,
-            'total' => $cart->total,
+            'dishesAmount' => $cart->dishesAmount,
             'missing' => $cart->missing,
         ]);
     }
 
     #[Route('/ajouter/{id}', name: 'app_cart_add', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]
-    public function add(Product $product, Request $request, AddToCart $addToCart): Response
+    public function add(Dish $dish, Request $request, AddToCart $addToCart): Response
     {
         $this->checkToken($request);
-        // On revient sur le produit ajouté, pas en haut de la carte.
-        $backToProduct = $this->redirectToRoute('app_restaurant', [
-            'id' => $product->getRestaurant()->getId(),
-            '_fragment' => 'produit-'.$product->getId(),
+        // On revient sur le plat ajouté, pas en haut de la carte.
+        $backToDish = $this->redirectToRoute('app_restaurant', [
+            'id' => $dish->getRestaurant()->getId(),
+            '_fragment' => 'plat-'.$dish->getId(),
         ]);
 
         $quantity = $this->quantity($request);
         if (null === $quantity || $quantity < 1) {
             $this->addFlash('danger', self::INVALID_QUANTITY);
 
-            return $backToProduct;
+            return $backToDish;
         }
 
         try {
-            $addToCart($product, $quantity);
-            $this->addFlash('success', sprintf('« %s » ajouté au panier.', $product->getName()));
-        } catch (ProductCannotBeOrdered $e) {
+            $addToCart($dish, $quantity);
+            $this->addFlash('success', sprintf('« %s » ajouté au panier.', $dish->getName()));
+        } catch (DishCannotBeOrdered $e) {
             $this->addFlash('danger', $e->getMessage());
 
             return $this->redirectToRoute('app_home');
@@ -67,7 +67,7 @@ final class CartController extends AbstractController
             $this->addFlash('danger', $e->getMessage());
         }
 
-        return $backToProduct;
+        return $backToDish;
     }
 
     #[Route('/quantite/{id}', name: 'app_cart_quantity', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]

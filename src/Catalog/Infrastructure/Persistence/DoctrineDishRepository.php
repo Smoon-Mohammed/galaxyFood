@@ -2,26 +2,26 @@
 
 namespace App\Catalog\Infrastructure\Persistence;
 
-use App\Catalog\Domain\Product;
-use App\Catalog\Domain\ProductRepository;
+use App\Catalog\Domain\Dish;
+use App\Catalog\Domain\DishRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * Adaptateur Doctrine du port ProductRepository.
+ * Adaptateur Doctrine du port DishRepository.
  *
- * @extends ServiceEntityRepository<Product>
+ * @extends ServiceEntityRepository<Dish>
  */
-final class DoctrineProductRepository extends ServiceEntityRepository implements ProductRepository
+final class DoctrineDishRepository extends ServiceEntityRepository implements DishRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, Product::class);
+        parent::__construct($registry, Dish::class);
     }
 
-    public function save(Product $product): void
+    public function save(Dish $dish): void
     {
-        $this->getEntityManager()->persist($product);
+        $this->getEntityManager()->persist($dish);
         $this->getEntityManager()->flush();
     }
 

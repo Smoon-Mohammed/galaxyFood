@@ -17,13 +17,13 @@ class Restaurant
     private string $name;
     private string $address;
     private string $cuisineType;
-    /** Minimum de commande, calculé sur le seul prix des produits (C 4.3). */
+    /** Minimum de commande, calculé sur le seul prix des plats (C 4.3). */
     private Money $minimumOrderAmount;
     /** Un restaurant est créé fermé : c'est le restaurateur qui l'ouvre (annexe B). */
     private bool $open = false;
     private ?User $owner = null;
-    /** @var Collection<int, Product> */
-    private Collection $products;
+    /** @var Collection<int, Dish> */
+    private Collection $dishes;
     private \DateTimeImmutable $createdAt;
 
     public function __construct(string $name, string $address = '', string $cuisineType = '', ?Money $minimumOrderAmount = null)
@@ -36,7 +36,7 @@ class Restaurant
         $this->address = trim($address);
         $this->cuisineType = trim($cuisineType);
         $this->minimumOrderAmount = $minimumOrderAmount ?? Money::zero();
-        $this->products = new ArrayCollection();
+        $this->dishes = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -107,52 +107,52 @@ class Restaurant
         return null !== $user && null !== $this->owner && $this->owner === $user;
     }
 
-    /** @return Collection<int, Product> */
-    public function getProducts(): Collection
+    /** @return Collection<int, Dish> */
+    public function getDishes(): Collection
     {
-        return $this->products;
+        return $this->dishes;
     }
 
-    /** @internal appelé par le constructeur de Product */
-    public function addProduct(Product $product): void
+    /** @internal appelé par le constructeur de Dish */
+    public function addDish(Dish $dish): void
     {
-        if (!$this->products->contains($product)) {
-            $this->products->add($product);
+        if (!$this->dishes->contains($dish)) {
+            $this->dishes->add($dish);
         }
     }
 
     /**
-     * Produits commandables, regroupés par rubrique dans l'ordre de la carte.
+     * Plats commandables, regroupés par rubrique dans l'ordre de la carte.
      *
-     * @return array<string, array{section: MenuSection, products: list<Product>}>
+     * @return array<string, array{section: MenuSection, dishes: list<Dish>}>
      */
     public function getAvailableMenu(): array
     {
-        return $this->bySection(array_filter($this->products->toArray(), fn (Product $p) => $p->isAvailable()));
+        return $this->bySection(array_filter($this->dishes->toArray(), fn (Dish $p) => $p->isAvailable()));
     }
 
     /**
-     * Toute la carte, produits masqués compris : pour le restaurateur et les opérations.
+     * Toute la carte, plats masqués compris : pour le restaurateur et les opérations.
      *
-     * @return array<string, array{section: MenuSection, products: list<Product>}>
+     * @return array<string, array{section: MenuSection, dishes: list<Dish>}>
      */
     public function getFullMenu(): array
     {
-        return $this->bySection($this->products->toArray());
+        return $this->bySection($this->dishes->toArray());
     }
 
     /**
-     * @param array<Product> $products
+     * @param array<Dish> $dishes
      *
-     * @return array<string, array{section: MenuSection, products: list<Product>}>
+     * @return array<string, array{section: MenuSection, dishes: list<Dish>}>
      */
-    private function bySection(array $products): array
+    private function bySection(array $dishes): array
     {
         $menu = [];
         foreach (MenuSection::cases() as $section) {
-            $inSection = array_values(array_filter($products, fn (Product $p) => $p->getSection() === $section));
+            $inSection = array_values(array_filter($dishes, fn (Dish $p) => $p->getSection() === $section));
             if ($inSection) {
-                $menu[$section->value] = ['section' => $section, 'products' => $inSection];
+                $menu[$section->value] = ['section' => $section, 'dishes' => $inSection];
             }
         }
 

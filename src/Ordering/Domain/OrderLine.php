@@ -2,32 +2,32 @@
 
 namespace App\Ordering\Domain;
 
-use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Dish;
 use App\Shared\Domain\Money;
 
 /**
- * Ligne de commande : un produit, une quantité, un prix unitaire (annexe D).
- * Le nom du produit est recopié pour que la commande reste lisible si la carte change.
+ * Ligne de commande : un plat, une quantité, un prix unitaire (annexe D).
+ * Le nom du plat est recopié pour que la commande reste lisible si la carte change.
  * Mapping Doctrine : Ordering/Infrastructure/Persistence/Mapping/OrderLine.orm.xml.
  */
 class OrderLine
 {
     private ?int $id = null;
     private Order $order;
-    private Product $product;
-    private string $productName;
+    private Dish $dish;
+    private string $dishName;
     private int $quantity;
     /** Prix unitaire au moment de la commande. */
     private Money $unitPrice;
 
-    public function __construct(Order $order, Product $product, int $quantity, Money $unitPrice)
+    public function __construct(Order $order, Dish $dish, int $quantity, Money $unitPrice)
     {
         if ($quantity < 1) {
-            throw new \DomainException('Une ligne avec zéro produit, ça n\'existe pas.');
+            throw new \DomainException('Une ligne avec zéro plat, ça n\'existe pas.');
         }
         $this->order = $order;
-        $this->product = $product;
-        $this->productName = $product->getName();
+        $this->dish = $dish;
+        $this->dishName = $dish->getName();
         $this->quantity = $quantity;
         $this->unitPrice = $unitPrice;
     }
@@ -42,14 +42,14 @@ class OrderLine
         return $this->order;
     }
 
-    public function getProduct(): Product
+    public function getDish(): Dish
     {
-        return $this->product;
+        return $this->dish;
     }
 
-    public function getProductName(): string
+    public function getDishName(): string
     {
-        return $this->productName;
+        return $this->dishName;
     }
 
     public function getQuantity(): int
@@ -62,7 +62,7 @@ class OrderLine
         return $this->unitPrice;
     }
 
-    public function getLineTotal(): Money
+    public function getAmount(): Money
     {
         return $this->unitPrice->times($this->quantity);
     }

@@ -13,7 +13,7 @@ Ils viennent de la partie 4 de l'atelier 2 : on a regroupé les mots et les règ
 | Contexte | Ce qu'il gère | Qui l'utilise |
 |---|---|---|
 | `Identity` | Les comptes : client, restaurateur, opérations. Inscription, connexion. | Tout le monde |
-| `Catalog` | Les restaurants, leur ouverture, leur carte (produits, prix, rubriques). | Restaurateur, opérations, client (lecture) |
+| `Catalog` | Les restaurants, leur ouverture, leur carte (plats, prix, rubriques). | Restaurateur, opérations, client (lecture) |
 | `Ordering` | Le panier et la commande. | Client, restaurateur et opérations (lecture) |
 | `Shared` | Ce qui sert à tous : les montants en centimes (`Money`), les données de démo. | Tous les contextes |
 
@@ -48,18 +48,18 @@ src/
 │       ├── Persistence/           DoctrineUserRepository + Mapping/User.orm.xml
 │       └── Security/              SymfonyPasswordHasher
 ├── Catalog/                       restaurants et cartes
-│   ├── Domain/                    Restaurant, Product, MenuSection, RestaurantRepository, ProductRepository
+│   ├── Domain/                    Restaurant, Dish, MenuSection, RestaurantRepository, DishRepository
 │   ├── Application/               CreateRestaurant, CreateRestaurateurAccount, ToggleRestaurantOpening,
-│   │                              AddProduct, ChangeProduct, ToggleProductAvailability, RestaurantData, ProductData
+│   │                              AddDish, ChangeDish, ToggleDishAvailability, RestaurantData, DishData
 │   └── Infrastructure/
 │       ├── Controller/            HomeController, RestaurantController, RestaurateurController, AdminRestaurantController
-│       ├── Form/                  RestaurantType, ProductType
-│       ├── Persistence/           DoctrineRestaurantRepository, DoctrineProductRepository + Mapping/*.orm.xml
+│       ├── Form/                  RestaurantType, DishType
+│       ├── Persistence/           DoctrineRestaurantRepository, DoctrineDishRepository + Mapping/*.orm.xml
 │       ├── Security/              CurrentRestaurant (le restaurant du restaurateur connecté)
 │       └── Twig/                  CuisineExtension (pictogramme et teinte par type de cuisine)
 ├── Ordering/                      panier et commande
 │   ├── Domain/                    Cart, Order, OrderLine, CartRepository, OrderRepository,
-│   │                              OrderRefused, CartBelongsToAnotherRestaurant, ProductCannotBeOrdered
+│   │                              OrderRefused, CartBelongsToAnotherRestaurant, DishCannotBeOrdered
 │   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ViewCart, CartView, PlaceOrder
 │   └── Infrastructure/
 │       ├── Controller/            CartController, CustomerOrderController, RestaurateurOrderController, AdminOrderController
@@ -77,12 +77,12 @@ src/
 ## 5. Exemple complet : « Passer commande »
 
 1. **Infrastructure :** `CartController::checkout()` reçoit le POST. Il vérifie le jeton CSRF et appelle le cas d'usage. Il ne contient aucune règle.
-2. **Application :** `PlaceOrder` lit le panier avec `ViewCart`, puis appelle `Order::place($client, $restaurant, $produits)`.
+2. **Application :** `PlaceOrder` lit le panier avec `ViewCart`, puis appelle `Order::place($client, $restaurant, $plats)`.
 3. **Domain :** `Order::place()` applique les règles du mois 1 :
    - il faut un compte client ;
    - le restaurant doit être ouvert ;
    - le panier ne doit pas être vide ;
-   - les produits doivent appartenir au restaurant et être disponibles ;
+   - les plats doivent appartenir au restaurant et être disponibles ;
    - le minimum de commande doit être atteint.
    Si une règle n'est pas respectée, il lève `OrderRefused`.
 4. **Application :** `PlaceOrder` enregistre la commande avec `OrderRepository::save()` et vide le panier avec `CartRepository::save()`.
@@ -97,7 +97,7 @@ Un **port** est une interface déclarée par le domaine ou l'application : « j'
 | `Identity\Domain\UserRepository` | `DoctrineUserRepository` |
 | `Identity\Application\PasswordHasher` | `SymfonyPasswordHasher` |
 | `Catalog\Domain\RestaurantRepository` | `DoctrineRestaurantRepository` |
-| `Catalog\Domain\ProductRepository` | `DoctrineProductRepository` |
+| `Catalog\Domain\DishRepository` | `DoctrineDishRepository` |
 | `Ordering\Domain\OrderRepository` | `DoctrineOrderRepository` |
 | `Ordering\Domain\CartRepository` | `SessionCartRepository` |
 
@@ -109,7 +109,7 @@ Symfony relie chaque interface à sa seule implémentation tout seul (autowiring
 |---|---|---|
 | Rangement technique : `Entity/`, `Controller/`, `Repository/`, `Form/` | Rangement par contexte, puis par couche | On retrouve tout ce qui concerne la commande dans `Ordering/`. |
 | Annotations Doctrine `#[ORM\...]` dans les entités | Mapping en XML dans `Infrastructure/Persistence/Mapping/` | Le domaine ne dépend plus de la base de données. |
-| Les formulaires remplissaient directement les entités (setters) | Ils remplissent des objets de saisie (`AccountData`, `ProductData`, `RestaurantData`) que les cas d'usage reçoivent | Une entité ne peut plus être dans un état invalide : plus de `setPrice()`, mais `changePrice()` qui refuse un prix nul. |
+| Les formulaires remplissaient directement les entités (setters) | Ils remplissent des objets de saisie (`AccountData`, `DishData`, `RestaurantData`) que les cas d'usage reçoivent | Une entité ne peut plus être dans un état invalide : plus de `setPrice()`, mais `changePrice()` qui refuse un prix nul. |
 | La logique était dans les contrôleurs (ouvrir le restaurant, calculer le panier…) | Un cas d'usage par action | Les contrôleurs ne font plus que traduire HTTP. |
 | Unicité de l'email vérifiée par `UniqueEntity` (Doctrine) | Vérifiée par le cas d'usage, qui lève `EmailAlreadyUsed` | C'est une règle métier, pas une contrainte technique. |
 | Formulaire d'inscription vide → erreur 500 | Messages « obligatoire » sur chaque champ | Bug trouvé pendant la réorganisation. |
@@ -132,9 +132,9 @@ La base ne change pas : `MoneyDoctrineType` et `EmailDoctrineType` convertissent
 
 - **`User` implémente les interfaces de Symfony Security.** C'est la seule dépendance du domaine vers un framework. L'éviter demanderait une classe d'adaptation et un fournisseur d'utilisateurs sur mesure, pour peu de gain aujourd'hui.
 - **Les contextes se référencent par objet.** Par exemple, `Order` pointe vers `Restaurant` et `User`. En DDD strict, on garderait seulement leurs identifiants. On a choisi la simplicité de Doctrine pour le mois 1 ; c'est la prochaine étape si les contextes deviennent des services séparés.
-- **Les contraintes de saisie (`#[Assert\...]`) sont dans la couche Application**, sur les objets de saisie. Les vraies règles restent aussi dans le domaine (le prix > 0 est vérifié par `Product::changePrice()`).
+- **Les contraintes de saisie (`#[Assert\...]`) sont dans la couche Application**, sur les objets de saisie. Les vraies règles restent aussi dans le domaine (le prix > 0 est vérifié par `Dish::changePrice()`).
 - **Les lectures simples ne passent pas par un cas d'usage.** Par exemple, la liste des restaurants ouverts est lue directement par le contrôleur via `RestaurantRepository`. Toutes les écritures passent par un cas d'usage.
-- **Les noms ne suivent pas encore tout le glossaire de l'atelier 2.** Il reste `Product` au lieu de `Dish`, `User` au lieu de `Customer`, et `Order::total` au lieu de `DishesAmount`. Le renommage est prévu avant le mois 2.
+- **`User` n'est pas renommé en `Customer`.** Le code suit le glossaire de l'atelier 2 (`Dish`, `dishesAmount`), mais `User` désigne le compte de connexion, commun au client, au restaurateur et aux opérations. Le client est un `User` créé par `User::customer()`.
 
 ## 9. Questions probables à l'oral
 
@@ -151,7 +151,7 @@ Dans `Order` : il n'a aucun setter, son constructeur est privé, et la seule fa�
 Pour que le domaine et l'application ne dépendent pas de Doctrine. On le voit dans les tests : `RegisterCustomerTest` tourne avec un faux dépôt en mémoire.
 
 **Qu'est-ce qu'un agrégat ici ?**
-`Order` avec ses `OrderLine`. On ne crée jamais une ligne seule : tout passe par la racine `Order`, qui garantit que le total est juste au centime.
+`Order` avec ses `OrderLine`. On ne crée jamais une ligne seule : tout passe par la racine `Order`, qui garantit que le montant des plats est juste au centime.
 
 ## 10. Vérifier que tout marche
 

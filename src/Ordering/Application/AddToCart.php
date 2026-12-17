@@ -2,10 +2,10 @@
 
 namespace App\Ordering\Application;
 
-use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Dish;
 use App\Ordering\Domain\CartBelongsToAnotherRestaurant;
 use App\Ordering\Domain\CartRepository;
-use App\Ordering\Domain\ProductCannotBeOrdered;
+use App\Ordering\Domain\DishCannotBeOrdered;
 
 /** Cas d'usage « Ajouter au panier ». */
 final class AddToCart
@@ -14,16 +14,16 @@ final class AddToCart
     {
     }
 
-    /** @throws ProductCannotBeOrdered|CartBelongsToAnotherRestaurant */
-    public function __invoke(Product $product, int $quantity): void
+    /** @throws DishCannotBeOrdered|CartBelongsToAnotherRestaurant */
+    public function __invoke(Dish $dish, int $quantity): void
     {
-        $restaurant = $product->getRestaurant();
-        if (!$restaurant->isOpen() || !$product->isAvailable()) {
-            throw new ProductCannotBeOrdered($product->getName());
+        $restaurant = $dish->getRestaurant();
+        if (!$restaurant->isOpen() || !$dish->isAvailable()) {
+            throw new DishCannotBeOrdered($dish->getName());
         }
 
         $cart = $this->carts->get();
-        $cart->add((int) $restaurant->getId(), (int) $product->getId(), max(1, $quantity));
+        $cart->add((int) $restaurant->getId(), (int) $dish->getId(), max(1, $quantity));
         $this->carts->save($cart);
     }
 }

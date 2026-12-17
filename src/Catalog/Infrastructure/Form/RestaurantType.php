@@ -24,7 +24,7 @@ final class RestaurantType extends AbstractType
                 'divisor' => 100,
                 'input' => 'integer',
                 'invalid_message' => 'Saisissez un montant valide, par exemple 12,50.',
-                'help' => 'Calculé sur le seul prix des produits commandés.',
+                'help' => 'Calculé sur le seul prix des plats commandés.',
             ]);
     }
 

@@ -3,7 +3,7 @@
 namespace App\Tests\Unit;
 
 use App\Catalog\Domain\MenuSection;
-use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Dish;
 use App\Catalog\Domain\Restaurant;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
@@ -15,15 +15,15 @@ final class MenuTest extends TestCase
     public function testAPriceMustBeGreaterThanZero(): void
     {
         $this->expectException(\DomainException::class);
-        new Product(new Restaurant('Resto'), 'Eau', Money::fromCents(0), MenuSection::Drink);
+        new Dish(new Restaurant('Resto'), 'Eau', Money::fromCents(0), MenuSection::Drink);
     }
 
     public function testAPriceChangeToZeroIsRefused(): void
     {
-        $product = new Product(new Restaurant('Resto'), 'Eau', Money::fromCents(200), MenuSection::Drink);
+        $dish = new Dish(new Restaurant('Resto'), 'Eau', Money::fromCents(200), MenuSection::Drink);
 
         $this->expectException(\DomainException::class);
-        $product->changePrice(Money::zero());
+        $dish->changePrice(Money::zero());
     }
 
     public function testThereAreExactlyFourSections(): void
@@ -31,24 +31,24 @@ final class MenuTest extends TestCase
         self::assertSame(['Entrées', 'Plats', 'Desserts', 'Boissons'], array_map(fn (MenuSection $s) => $s->label(), MenuSection::cases()));
     }
 
-    public function testAHiddenProductIsNotOnTheCustomerMenu(): void
+    public function testAHiddenDishIsNotOnTheCustomerMenu(): void
     {
         $restaurant = new Restaurant('Resto');
-        $salade = new Product($restaurant, 'Salade', Money::fromCents(700), MenuSection::Starter);
-        $tarte = new Product($restaurant, 'Tarte', Money::fromCents(500), MenuSection::Dessert);
+        $salade = new Dish($restaurant, 'Salade', Money::fromCents(700), MenuSection::Starter);
+        $tarte = new Dish($restaurant, 'Tarte', Money::fromCents(500), MenuSection::Dessert);
         $tarte->hide();
 
         $menu = $restaurant->getAvailableMenu();
 
         self::assertSame(['entree'], array_keys($menu));
-        self::assertSame([$salade], $menu['entree']['products']);
+        self::assertSame([$salade], $menu['entree']['dishes']);
     }
 
-    public function testTheFullMenuShowsHiddenProductsInTheSectionOrder(): void
+    public function testTheFullMenuShowsHiddenDishesInTheSectionOrder(): void
     {
         $restaurant = new Restaurant('Resto');
-        new Product($restaurant, 'Coca', Money::fromCents(300), MenuSection::Drink);
-        $salade = new Product($restaurant, 'Salade', Money::fromCents(700), MenuSection::Starter);
+        new Dish($restaurant, 'Coca', Money::fromCents(300), MenuSection::Drink);
+        $salade = new Dish($restaurant, 'Salade', Money::fromCents(700), MenuSection::Starter);
         $salade->hide();
 
         self::assertSame(['entree', 'boisson'], array_keys($restaurant->getFullMenu()));
@@ -57,9 +57,9 @@ final class MenuTest extends TestCase
     public function testTheMenuFollowsTheSectionOrder(): void
     {
         $restaurant = new Restaurant('Resto');
-        new Product($restaurant, 'Coca', Money::fromCents(300), MenuSection::Drink);
-        new Product($restaurant, 'Lasagnes', Money::fromCents(1300), MenuSection::Main);
-        new Product($restaurant, 'Bruschetta', Money::fromCents(600), MenuSection::Starter);
+        new Dish($restaurant, 'Coca', Money::fromCents(300), MenuSection::Drink);
+        new Dish($restaurant, 'Lasagnes', Money::fromCents(1300), MenuSection::Main);
+        new Dish($restaurant, 'Bruschetta', Money::fromCents(600), MenuSection::Starter);
 
         self::assertSame(['entree', 'plat', 'boisson'], array_keys($restaurant->getAvailableMenu()));
     }

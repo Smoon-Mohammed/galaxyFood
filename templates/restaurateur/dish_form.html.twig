@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ product ? 'Modifier un produit' : 'Ajouter un produit' }}{% endblock %}
+{% block title %}{{ dish ? 'Modifier un plat' : 'Ajouter un plat' }}{% endblock %}
 
 {% block body %}
     <a class="back" href="{{ path('restaurateur_menu') }}">← Ma carte</a>
     <div class="card narrow">
-        <h1>{{ product ? 'Modifier « ' ~ product.name ~ ' »' : 'Ajouter un produit' }}</h1>
+        <h1>{{ dish ? 'Modifier « ' ~ dish.name ~ ' »' : 'Ajouter un plat' }}</h1>
         {{ form_start(form, {attr: {class: 'form'}}) }}
             {{ form_errors(form) }}
             {{ form_widget(form) }}

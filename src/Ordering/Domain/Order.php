@@ -2,7 +2,7 @@
 
 namespace App\Ordering\Domain;
 
-use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Dish;
 use App\Catalog\Domain\Restaurant;
 use App\Identity\Domain\User;
 use App\Shared\Domain\Money;
@@ -28,8 +28,8 @@ class Order
     /** @var Collection<int, OrderLine> */
     private Collection $lines;
 
-    /** Montant des produits, figé au moment de la commande. */
-    private Money $total;
+    /** Montant des plats, figé au moment de la commande. */
+    private Money $dishesAmount;
 
     private function __construct(User $customer, Restaurant $restaurant, \DateTimeImmutable $placedAt)
     {
@@ -37,14 +37,14 @@ class Order
         $this->restaurant = $restaurant;
         $this->placedAt = $placedAt;
         $this->lines = new ArrayCollection();
-        $this->total = Money::zero();
+        $this->dishesAmount = Money::zero();
     }
 
     /**
      * Passer commande. Toutes les règles du mois 1 sont vérifiées ici.
      * Le paiement est considéré comme fait (annexe A : « faites comme si c'était payé »).
      *
-     * @param list<array{0: Product, 1: int}> $items produit et quantité
+     * @param list<array{0: Dish, 1: int}> $items plat et quantité
      *
      * @throws OrderRefused
      */
@@ -61,24 +61,24 @@ class Order
         }
 
         $order = new self($customer, $restaurant, $placedAt ?? new \DateTimeImmutable());
-        foreach ($items as [$product, $quantity]) {
-            if ($product->getRestaurant() !== $restaurant) {
-                throw OrderRefused::productFromAnotherRestaurant($product->getName());
+        foreach ($items as [$dish, $quantity]) {
+            if ($dish->getRestaurant() !== $restaurant) {
+                throw OrderRefused::dishFromAnotherRestaurant($dish->getName());
             }
-            if (!$product->isAvailable()) {
-                throw OrderRefused::productUnavailable($product->getName());
+            if (!$dish->isAvailable()) {
+                throw OrderRefused::dishUnavailable($dish->getName());
             }
             if ($quantity < 1) {
-                throw OrderRefused::invalidQuantity($product->getName());
+                throw OrderRefused::invalidQuantity($dish->getName());
             }
             // Le prix unitaire est celui du jour de la commande (C 3.2, annexe D).
-            $line = new OrderLine($order, $product, $quantity, $product->getPrice());
+            $line = new OrderLine($order, $dish, $quantity, $dish->getPrice());
             $order->lines->add($line);
-            $order->total = $order->total->add($line->getLineTotal());
+            $order->dishesAmount = $order->dishesAmount->add($line->getAmount());
         }
 
-        if ($order->total->isLessThan($restaurant->getMinimumOrderAmount())) {
-            throw OrderRefused::belowMinimum($restaurant->getMinimumOrderAmount(), $order->total);
+        if ($order->dishesAmount->isLessThan($restaurant->getMinimumOrderAmount())) {
+            throw OrderRefused::belowMinimum($restaurant->getMinimumOrderAmount(), $order->dishesAmount);
         }
 
         return $order;
@@ -111,9 +111,9 @@ class Order
     }
 
     /** Somme des lignes, quantité × prix unitaire, rien de plus pour l'instant (annexe D). */
-    public function getTotal(): Money
+    public function getDishesAmount(): Money
     {
-        return $this->total;
+        return $this->dishesAmount;
     }
 
     public function belongsTo(?User $customer): bool

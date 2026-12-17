@@ -14,7 +14,7 @@
         <one-to-one field="owner" target-entity="App\Identity\Domain\User" inversed-by="restaurant">
             <join-column name="owner_id" referenced-column-name="id" nullable="true" unique="true"/>
         </one-to-one>
-        <one-to-many field="products" target-entity="App\Catalog\Domain\Product" mapped-by="restaurant">
+        <one-to-many field="dishes" target-entity="App\Catalog\Domain\Dish" mapped-by="restaurant">
             <order-by>
                 <order-by-field name="section" direction="ASC"/>
                 <order-by-field name="name" direction="ASC"/>

@@ -16,38 +16,38 @@
             <div class="card">
                 <div class="spread" style="margin-bottom:16px">
                     <h2>{{ restaurant.name }}</h2>
-                    {% if restaurant.isOpen %}<a href="{{ path('app_restaurant', {id: restaurant.id}) }}">Ajouter d'autres produits</a>{% endif %}
+                    {% if restaurant.isOpen %}<a href="{{ path('app_restaurant', {id: restaurant.id}) }}">Ajouter d'autres plats</a>{% endif %}
                 </div>
                 {% for item in items %}
-                    {% set product = item[0] %}{% set quantity = item[1] %}
+                    {% set dish = item[0] %}{% set quantity = item[1] %}
                     <div class="cart-line">
                         <div>
-                            <h3>{{ product.name }}</h3>
-                            <span class="muted">{{ product.price|money }} l'unité</span>
-                            {% if not product.available %}<span class="pill ko">plus disponible : à retirer</span>{% endif %}
+                            <h3>{{ dish.name }}</h3>
+                            <span class="muted">{{ dish.price|money }} l'unité</span>
+                            {% if not dish.available %}<span class="pill ko">plus disponible : à retirer</span>{% endif %}
                         </div>
-                        <div class="total price">{{ product.price.times(quantity)|money }}</div>
+                        <div class="amount price">{{ dish.price.times(quantity)|money }}</div>
                         {# Chaque bouton envoie la nouvelle quantité : aucun JavaScript nécessaire. #}
-                        <form method="post" action="{{ path('app_cart_quantity', {id: product.id}) }}" class="row">
+                        <form method="post" action="{{ path('app_cart_quantity', {id: dish.id}) }}" class="row">
                             <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
                             <span class="stepper">
-                                <button type="submit" name="quantity" value="{{ quantity - 1 }}" aria-label="Diminuer la quantité : {{ product.name }}">−</button>
+                                <button type="submit" name="quantity" value="{{ quantity - 1 }}" aria-label="Diminuer la quantité : {{ dish.name }}">−</button>
                                 <output aria-label="Quantité">{{ quantity }}</output>
-                                <button type="submit" name="quantity" value="{{ quantity + 1 }}" aria-label="Augmenter la quantité : {{ product.name }}" {{ quantity >= 50 ? 'disabled' }}>+</button>
+                                <button type="submit" name="quantity" value="{{ quantity + 1 }}" aria-label="Augmenter la quantité : {{ dish.name }}" {{ quantity >= 50 ? 'disabled' }}>+</button>
                             </span>
-                            <button class="link" type="submit" name="quantity" value="0" aria-label="Retirer {{ product.name }}">Retirer</button>
+                            <button class="link" type="submit" name="quantity" value="0" aria-label="Retirer {{ dish.name }}">Retirer</button>
                         </form>
                     </div>
                 {% endfor %}
             </div>
 
             <aside class="card summary" aria-label="Résumé de la commande">
-                <div class="spread"><h2>Total</h2><span class="price">{{ total|money }}</span></div>
+                <div class="spread"><h2>Montant des plats</h2><span class="price">{{ dishesAmount|money }}</span></div>
                 {% if not restaurant.isOpen %}
                     <div class="notice danger">{{ restaurant.name }} est fermé pour le moment : la commande ne peut pas être passée.</div>
                 {% elseif not missing.isZero %}
                     <div>Minimum de commande de {{ restaurant.minimumOrderAmount|money }} : <strong>il manque {{ missing|money }}</strong>.</div>
-                    <div class="progress"><span style="width:{{ (100 * total.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
+                    <div class="progress"><span style="width:{{ (100 * dishesAmount.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
                 {% endif %}
 
                 {% if is_granted('ROLE_CUSTOMER') %}

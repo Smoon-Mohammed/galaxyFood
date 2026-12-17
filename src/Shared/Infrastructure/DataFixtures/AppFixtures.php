@@ -3,7 +3,7 @@
 namespace App\Shared\Infrastructure\DataFixtures;
 
 use App\Catalog\Domain\MenuSection;
-use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Dish;
 use App\Catalog\Domain\Restaurant;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
@@ -144,7 +144,7 @@ final class AppFixtures extends Fixture
         ];
 
         $firstOpen = null;
-        foreach ($restaurants as [$name, $address, $cuisine, $minimum, $open, $owner, $products]) {
+        foreach ($restaurants as [$name, $address, $cuisine, $minimum, $open, $owner, $dishes]) {
             $restaurant = new Restaurant($name, $address, $cuisine, Money::fromCents($minimum));
             if ($open) {
                 $restaurant->open();
@@ -155,8 +155,8 @@ final class AppFixtures extends Fixture
                 $manager->persist($restaurateur);
             }
             $manager->persist($restaurant);
-            foreach ($products as [$section, $productName, $description, $price]) {
-                $manager->persist(new Product($restaurant, $productName, Money::fromCents($price), $section, $description));
+            foreach ($dishes as [$section, $dishName, $description, $price]) {
+                $manager->persist(new Dish($restaurant, $dishName, Money::fromCents($price), $section, $description));
             }
             $firstOpen ??= $restaurant;
         }
@@ -164,8 +164,8 @@ final class AppFixtures extends Fixture
         $lea = $this->withPassword(User::customer(Email::fromString('lea@foodgalaxy.test'), 'Léa', 'Martin'));
         $manager->persist($lea);
 
-        $products = $firstOpen->getProducts()->toArray();
-        $manager->persist(Order::place($lea, $firstOpen, [[$products[1], 2], [$products[3], 1]], new \DateTimeImmutable('-2 days 19:30')));
+        $dishes = $firstOpen->getDishes()->toArray();
+        $manager->persist(Order::place($lea, $firstOpen, [[$dishes[1], 2], [$dishes[3], 1]], new \DateTimeImmutable('-2 days 19:30')));
 
         $manager->flush();
     }

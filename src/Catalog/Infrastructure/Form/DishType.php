@@ -2,7 +2,7 @@
 
 namespace App\Catalog\Infrastructure\Form;
 
-use App\Catalog\Application\ProductData;
+use App\Catalog\Application\DishData;
 use App\Catalog\Domain\MenuSection;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -11,8 +11,8 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/** Un produit : un nom, une petite description, un prix et sa rubrique (annexe B). */
-final class ProductType extends AbstractType
+/** Un plat : un nom, une petite description, un prix et sa rubrique (annexe B). */
+final class DishType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -36,6 +36,6 @@ final class ProductType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => ProductData::class]);
+        $resolver->setDefaults(['data_class' => DishData::class]);
     }
 }

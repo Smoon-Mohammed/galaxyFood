@@ -3,17 +3,17 @@
 namespace App\Ordering\Domain;
 
 /**
- * Panier du client : sélection de produits d'un seul restaurant qui n'est pas encore une commande.
+ * Panier du client : sélection de plats d'un seul restaurant qui n'est pas encore une commande.
  * Il vit dans la session : rien n'est écrit en base avant « Passer commande ».
  */
 final class Cart
 {
-    /** Au-delà, c'est une faute de frappe : le panier plafonne la quantité d'un même produit. */
+    /** Au-delà, c'est une faute de frappe : le panier plafonne la quantité d'un même plat. */
     public const MAX_QUANTITY = 50;
 
     private ?int $restaurantId = null;
 
-    /** @var array<int, int> identifiant produit => quantité */
+    /** @var array<int, int> identifiant plat => quantité */
     private array $quantities = [];
 
     /** @param array{restaurantId?: ?int, quantities?: array<int, int>} $data */
@@ -21,9 +21,9 @@ final class Cart
     {
         $cart = new self();
         $cart->restaurantId = $data['restaurantId'] ?? null;
-        foreach ($data['quantities'] ?? [] as $productId => $quantity) {
+        foreach ($data['quantities'] ?? [] as $dishId => $quantity) {
             if ((int) $quantity > 0) {
-                $cart->quantities[(int) $productId] = min(self::MAX_QUANTITY, (int) $quantity);
+                $cart->quantities[(int) $dishId] = min(self::MAX_QUANTITY, (int) $quantity);
             }
         }
         if ([] === $cart->quantities) {
@@ -44,7 +44,7 @@ final class Cart
      *
      * @throws CartBelongsToAnotherRestaurant
      */
-    public function add(int $restaurantId, int $productId, int $quantity = 1): void
+    public function add(int $restaurantId, int $dishId, int $quantity = 1): void
     {
         if ($quantity < 1) {
             return;
@@ -53,26 +53,26 @@ final class Cart
             throw new CartBelongsToAnotherRestaurant();
         }
         $this->restaurantId = $restaurantId;
-        $this->quantities[$productId] = min(self::MAX_QUANTITY, ($this->quantities[$productId] ?? 0) + min(self::MAX_QUANTITY, $quantity));
+        $this->quantities[$dishId] = min(self::MAX_QUANTITY, ($this->quantities[$dishId] ?? 0) + min(self::MAX_QUANTITY, $quantity));
     }
 
-    /** Mettre 0 retire le produit du panier (retour testeur P18). */
-    public function changeQuantity(int $productId, int $quantity): void
+    /** Mettre 0 retire le plat du panier (retour testeur P18). */
+    public function changeQuantity(int $dishId, int $quantity): void
     {
-        if (!isset($this->quantities[$productId])) {
+        if (!isset($this->quantities[$dishId])) {
             return;
         }
         if ($quantity <= 0) {
-            $this->remove($productId);
+            $this->remove($dishId);
 
             return;
         }
-        $this->quantities[$productId] = min(self::MAX_QUANTITY, $quantity);
+        $this->quantities[$dishId] = min(self::MAX_QUANTITY, $quantity);
     }
 
-    public function remove(int $productId): void
+    public function remove(int $dishId): void
     {
-        unset($this->quantities[$productId]);
+        unset($this->quantities[$dishId]);
         if ([] === $this->quantities) {
             $this->restaurantId = null;
         }

@@ -2,22 +2,22 @@
 
 namespace App\Ordering\Application;
 
-use App\Catalog\Domain\Product;
-use App\Catalog\Domain\ProductRepository;
+use App\Catalog\Domain\Dish;
+use App\Catalog\Domain\DishRepository;
 use App\Catalog\Domain\RestaurantRepository;
 use App\Ordering\Domain\CartRepository;
 use App\Shared\Domain\Money;
 
 /**
- * Cas d'usage « Voir mon panier » : relie les identifiants du panier aux produits de la carte.
- * Un produit supprimé de la base est ignoré.
+ * Cas d'usage « Voir mon panier » : relie les identifiants du panier aux plats de la carte.
+ * Un plat supprimé de la base est ignoré.
  */
 final class ViewCart
 {
     public function __construct(
         private readonly CartRepository $carts,
         private readonly RestaurantRepository $restaurants,
-        private readonly ProductRepository $products,
+        private readonly DishRepository $dishes,
     ) {
     }
 
@@ -28,15 +28,15 @@ final class ViewCart
         $quantities = $cart->getQuantities();
 
         $items = [];
-        $total = Money::zero();
-        foreach ($this->products->ofIds(array_keys($quantities)) as $product) {
-            $quantity = $quantities[$product->getId()];
-            $items[] = [$product, $quantity];
-            $total = $total->add($product->getPrice()->times($quantity));
+        $dishesAmount = Money::zero();
+        foreach ($this->dishes->ofIds(array_keys($quantities)) as $dish) {
+            $quantity = $quantities[$dish->getId()];
+            $items[] = [$dish, $quantity];
+            $dishesAmount = $dishesAmount->add($dish->getPrice()->times($quantity));
         }
 
-        $missing = $restaurant?->getMinimumOrderAmount()->minusDownToZero($total) ?? Money::zero();
+        $missing = $restaurant?->getMinimumOrderAmount()->minusDownToZero($dishesAmount) ?? Money::zero();
 
-        return new CartView($restaurant, $items, $total, $missing);
+        return new CartView($restaurant, $items, $dishesAmount, $missing);
     }
 }

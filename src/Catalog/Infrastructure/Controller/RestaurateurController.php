@@ -2,13 +2,13 @@
 
 namespace App\Catalog\Infrastructure\Controller;
 
-use App\Catalog\Application\AddProduct;
-use App\Catalog\Application\ChangeProduct;
-use App\Catalog\Application\ProductData;
-use App\Catalog\Application\ToggleProductAvailability;
+use App\Catalog\Application\AddDish;
+use App\Catalog\Application\ChangeDish;
+use App\Catalog\Application\DishData;
+use App\Catalog\Application\ToggleDishAvailability;
 use App\Catalog\Application\ToggleRestaurantOpening;
-use App\Catalog\Domain\Product;
-use App\Catalog\Infrastructure\Form\ProductType;
+use App\Catalog\Domain\Dish;
+use App\Catalog\Infrastructure\Form\DishType;
 use App\Catalog\Infrastructure\Security\CurrentRestaurant;
 use App\Ordering\Domain\OrderRepository;
 use App\Shared\Infrastructure\Routing\EntityId;
@@ -59,50 +59,50 @@ final class RestaurateurController extends AbstractController
         return $this->render('restaurateur/menu.html.twig', ['restaurant' => $this->currentRestaurant->get()]);
     }
 
-    #[Route('/carte/nouveau', name: 'restaurateur_product_new', methods: ['GET', 'POST'])]
-    public function newProduct(Request $request, AddProduct $addProduct): Response
+    #[Route('/carte/nouveau', name: 'restaurateur_dish_new', methods: ['GET', 'POST'])]
+    public function newDish(Request $request, AddDish $addDish): Response
     {
-        $data = new ProductData();
-        $form = $this->createForm(ProductType::class, $data);
+        $data = new DishData();
+        $form = $this->createForm(DishType::class, $data);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $addProduct($this->currentRestaurant->get(), $data);
-            $this->addFlash('success', 'Produit ajouté à la carte.');
+            $addDish($this->currentRestaurant->get(), $data);
+            $this->addFlash('success', 'Plat ajouté à la carte.');
 
             return $this->redirectToRoute('restaurateur_menu');
         }
 
-        return $this->render('restaurateur/product_form.html.twig', ['form' => $form, 'product' => null]);
+        return $this->render('restaurateur/dish_form.html.twig', ['form' => $form, 'dish' => null]);
     }
 
-    #[Route('/carte/{id}/modifier', name: 'restaurateur_product_edit', methods: ['GET', 'POST'], requirements: ['id' => EntityId::PATTERN])]
-    public function editProduct(Request $request, Product $product, ChangeProduct $changeProduct): Response
+    #[Route('/carte/{id}/modifier', name: 'restaurateur_dish_edit', methods: ['GET', 'POST'], requirements: ['id' => EntityId::PATTERN])]
+    public function editDish(Request $request, Dish $dish, ChangeDish $changeDish): Response
     {
-        $this->currentRestaurant->denyUnlessMine($product->getRestaurant());
+        $this->currentRestaurant->denyUnlessMine($dish->getRestaurant());
 
-        $data = ProductData::fromProduct($product);
-        $form = $this->createForm(ProductType::class, $data);
+        $data = DishData::fromDish($dish);
+        $form = $this->createForm(DishType::class, $data);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $changeProduct($product, $data);
-            $this->addFlash('success', 'Produit modifié. Les commandes déjà passées gardent leur prix.');
+            $changeDish($dish, $data);
+            $this->addFlash('success', 'Plat modifié. Les commandes déjà passées gardent leur prix.');
 
             return $this->redirectToRoute('restaurateur_menu');
         }
 
-        return $this->render('restaurateur/product_form.html.twig', ['form' => $form, 'product' => $product]);
+        return $this->render('restaurateur/dish_form.html.twig', ['form' => $form, 'dish' => $dish]);
     }
 
-    #[Route('/carte/{id}/disponibilite', name: 'restaurateur_product_toggle', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]
-    public function toggleProduct(Request $request, Product $product, ToggleProductAvailability $toggleAvailability): Response
+    #[Route('/carte/{id}/disponibilite', name: 'restaurateur_dish_toggle', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]
+    public function toggleDish(Request $request, Dish $dish, ToggleDishAvailability $toggleAvailability): Response
     {
         $this->checkToken($request);
-        $this->currentRestaurant->denyUnlessMine($product->getRestaurant());
-        $toggleAvailability($product);
+        $this->currentRestaurant->denyUnlessMine($dish->getRestaurant());
+        $toggleAvailability($dish);
 
-        $this->addFlash('success', sprintf($product->isAvailable() ? '« %s » est de nouveau proposé.' : '« %s » est masqué : il ne peut plus être commandé.', $product->getName()));
+        $this->addFlash('success', sprintf($dish->isAvailable() ? '« %s » est de nouveau proposé.' : '« %s » est masqué : il ne peut plus être commandé.', $dish->getName()));
 
         return $this->redirectToRoute('restaurateur_menu');
     }

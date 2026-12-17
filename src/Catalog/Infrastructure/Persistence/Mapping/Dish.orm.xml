@@ -2,15 +2,15 @@
 <doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                   xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
-    <entity name="App\Catalog\Domain\Product" table="product"
-            repository-class="App\Catalog\Infrastructure\Persistence\DoctrineProductRepository">
+    <entity name="App\Catalog\Domain\Dish" table="dish"
+            repository-class="App\Catalog\Infrastructure\Persistence\DoctrineDishRepository">
         <id name="id" type="integer"><generator strategy="AUTO"/></id>
         <field name="name" type="string" length="120"/>
         <field name="description" type="string" length="255"/>
         <field name="price" type="money"/>
         <field name="section" type="string" length="255" enum-type="App\Catalog\Domain\MenuSection"/>
         <field name="available" type="boolean"/>
-        <many-to-one field="restaurant" target-entity="App\Catalog\Domain\Restaurant" inversed-by="products">
+        <many-to-one field="restaurant" target-entity="App\Catalog\Domain\Restaurant" inversed-by="dishes">
             <join-column name="restaurant_id" referenced-column-name="id" nullable="false"/>
         </many-to-one>
     </entity>

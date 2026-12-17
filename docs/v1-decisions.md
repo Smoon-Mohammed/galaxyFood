@@ -7,7 +7,7 @@ Périmètre : les annexes A à F du mois 1. Rien des mois 2 à 6 (« Ne cherchez
 | Acteur | Où | Ce qu'il peut faire |
 |---|---|---|
 | Client (utilisateur, pour la compta) | `/`, `/restaurants/{id}`, `/panier`, `/mes-commandes` | S'inscrire (nom, prénom, email, mot de passe), voir les restaurants ouverts et leur minimum, remplir un panier d'un seul restaurant, commander, revoir ses commandes |
-| Restaurateur | `/espace-restaurant` | Ouvrir / fermer, gérer sa carte (4 rubriques), masquer un produit en rupture, voir les commandes de son restaurant |
+| Restaurateur | `/espace-restaurant` | Ouvrir / fermer, gérer sa carte (4 rubriques), masquer un plat en rupture, voir les commandes de son restaurant |
 | Responsable des opérations | `/admin` | Créer un restaurant puis le compte du restaurateur, voir toutes les commandes et les cartes, en lecture seule |
 
 ## Règles et où elles sont codées
@@ -16,22 +16,22 @@ Périmètre : les annexes A à F du mois 1. Rien des mois 2 à 6 (« Ne cherchez
 |---|---|---|---|
 | Il faut un compte pour commander | A | `security.yaml` (`/panier/commander`), `Order::place` | `testOnlyACustomerAccountCanOrder` |
 | On ne montre que les restaurants ouverts | A, F P3 | `RestaurantRepository::open`, `RestaurantController` | — |
-| Un panier = un seul restaurant | A, C 4.1 | `Cart::add`, `Order::place` | `testACartOnlyHoldsOneRestaurant`, `testAnOrderOnlyContainsProductsOfItsRestaurant` |
-| Minimum propre à chaque restaurant, sur le prix des produits | B, C 4.3 | `Restaurant::minimumOrderAmount`, `Order::place` | `testEachRestaurantHasItsOwnMinimum`, `testAnOrderBelowTheRestaurantMinimumIsRefused` |
+| Un panier = un seul restaurant | A, C 4.1 | `Cart::add`, `Order::place` | `testACartOnlyHoldsOneRestaurant`, `testAnOrderOnlyContainsDishesOfItsRestaurant` |
+| Minimum propre à chaque restaurant, sur le prix des plats | B, C 4.3 | `Restaurant::minimumOrderAmount`, `Order::place` | `testEachRestaurantHasItsOwnMinimum`, `testAnOrderBelowTheRestaurantMinimumIsRefused` |
 | Le minimum se voit avant de remplir le panier | F P15 | liste et page restaurant | — |
-| Prix TTC > 0 | C 3.1 | `Product::changePrice`, `Assert\Positive` | `testAPriceMustBeGreaterThanZero` |
+| Prix TTC > 0 | C 3.1 | `Dish::changePrice`, `Assert\Positive` | `testAPriceMustBeGreaterThanZero` |
 | Le prix est figé à la commande | C 3.2, D | `OrderLine::unitPrice` | `testThePriceIsFrozenAtTheOrderDate` |
 | Pas de commande si le restaurant est fermé | C 4.2 | `Order::place` | `testAClosedRestaurantCannotReceiveAnOrder` |
-| Pas de produit masqué dans une commande | B, C 4.2 | `Order::place`, `Restaurant::getAvailableMenu` | `testAHiddenProductCannotBeOrdered` |
+| Pas de plat masqué dans une commande | B, C 4.2 | `Order::place`, `Restaurant::getAvailableMenu` | `testAHiddenDishCannotBeOrdered` |
 | 4 rubriques exactement | B | `MenuSection` | `testThereAreExactlyFourSections` |
-| Total = somme quantité × prix unitaire, au centime | D | montants en centimes (entiers), `Order::place` | `testTheTotalIsTheSumOfQuantityTimesUnitPriceToTheCent` |
-| Une ligne à 0 n'existe pas, mettre 0 retire du panier | D, F P18 | `OrderLine`, `Cart::changeQuantity` | `testALineWithZeroQuantityDoesNotExist`, `testSettingTheQuantityToZeroRemovesTheProduct` |
+| Montant des plats = somme quantité × prix unitaire, au centime | D | montants en centimes (entiers), `Order::place` | `testTheDishesAmountIsTheSumOfQuantityTimesUnitPriceToTheCent` |
+| Une ligne à 0 n'existe pas, mettre 0 retire du panier | D, F P18 | `OrderLine`, `Cart::changeQuantity` | `testALineWithZeroQuantityDoesNotExist`, `testSettingTheQuantityToZeroRemovesTheDish` |
 | Un restaurateur = un restaurant, il ne voit que le sien | B, C 5.2 | `Restaurant::assignOwner`, `CurrentRestaurant::denyUnlessMine` | `testOneRestaurateurManagesOneRestaurant` |
 | Le client ne voit que ses commandes | F P9 | `CustomerOrderController` | `testACustomerOnlyOwnsTheirOrders` |
 | FoodGalaxy crée le restaurant puis le compte | C 5.1, E | `CreateRestaurant`, `CreateRestaurateurAccount` | — |
 | Les opérations voient tout, ne modifient rien | E | `AdminRestaurantController`, `AdminOrderController` (aucune route d'écriture sur commandes / cartes) | — |
-| Au plus 50 exemplaires d'un même produit par panier (garde-fou technique, à confirmer avec le métier) | — | `Cart::MAX_QUANTITY` | `testTheQuantityOfAProductIsCapped` |
-| Prix et minimum de commande plafonnés à 1 000 € à la saisie (garde-fou technique, à confirmer) | — | `ProductData`, `RestaurantData` | — |
+| Au plus 50 exemplaires d'un même plat par panier (garde-fou technique, à confirmer avec le métier) | — | `Cart::MAX_QUANTITY` | `testTheQuantityOfADishIsCapped` |
+| Prix et minimum de commande plafonnés à 1 000 € à la saisie (garde-fou technique, à confirmer) | — | `DishData`, `RestaurantData` | — |
 | Paiement simulé : la commande est payée | A | `PlaceOrder` | — |
 
 ## Contradictions tranchées

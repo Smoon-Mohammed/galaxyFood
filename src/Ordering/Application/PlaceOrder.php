@@ -10,7 +10,7 @@ use App\Ordering\Domain\OrderRepository;
 
 /**
  * Cas d'usage « Passer commande » : transforme le panier en commande puis le vide.
- * Il orchestre ; les règles (restaurant ouvert, minimum, produits disponibles…) sont dans Order::place().
+ * Il orchestre ; les règles (restaurant ouvert, minimum, plats disponibles…) sont dans Order::place().
  */
 final class PlaceOrder
 {

@@ -5,25 +5,25 @@
 {% block body %}
     <div class="spread">
         <h1>Ma carte</h1>
-        <a class="btn" href="{{ path('restaurateur_product_new') }}">Ajouter un produit</a>
+        <a class="btn" href="{{ path('restaurateur_dish_new') }}">Ajouter un plat</a>
     </div>
-    <p class="lead">Masquez un produit en rupture : il ne pourra plus être commandé.</p>
+    <p class="lead">Masquez un plat en rupture : il ne pourra plus être commandé.</p>
 
     {% for rubrique in restaurant.fullMenu %}
         <section class="card">
             <h2>{{ rubrique.section.label }}</h2>
-            {% for product in rubrique.products %}
+            {% for dish in rubrique.dishes %}
                 <div class="menu-item">
                     <div class="what">
-                        <h3>{{ product.name }} {% if not product.available %}<span class="pill ko">masqué</span>{% endif %}</h3>
-                        {% if product.description %}<p class="muted">{{ product.description }}</p>{% endif %}
+                        <h3>{{ dish.name }} {% if not dish.available %}<span class="pill ko">masqué</span>{% endif %}</h3>
+                        {% if dish.description %}<p class="muted">{{ dish.description }}</p>{% endif %}
                     </div>
                     <div class="row">
-                        <span class="price">{{ product.price|money }}</span>
-                        <a class="btn small secondary" href="{{ path('restaurateur_product_edit', {id: product.id}) }}" aria-label="Modifier {{ product.name }}">Modifier</a>
-                        <form method="post" action="{{ path('restaurateur_product_toggle', {id: product.id}) }}">
+                        <span class="price">{{ dish.price|money }}</span>
+                        <a class="btn small secondary" href="{{ path('restaurateur_dish_edit', {id: dish.id}) }}" aria-label="Modifier {{ dish.name }}">Modifier</a>
+                        <form method="post" action="{{ path('restaurateur_dish_toggle', {id: dish.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
-                            <button class="btn small {{ product.available ? 'danger' : '' }}" type="submit" aria-label="{{ product.available ? 'Masquer' : 'Proposer' }} {{ product.name }}">{{ product.available ? 'Masquer' : 'Proposer' }}</button>
+                            <button class="btn small {{ dish.available ? 'danger' : '' }}" type="submit" aria-label="{{ dish.available ? 'Masquer' : 'Proposer' }} {{ dish.name }}">{{ dish.available ? 'Masquer' : 'Proposer' }}</button>
                         </form>
                     </div>
                 </div>
@@ -34,7 +34,7 @@
             <div class="emoji" aria-hidden="true">📋</div>
             <h2>Votre carte est vide</h2>
             <p>Ajoutez vos entrées, plats, desserts et boissons.</p>
-            <a class="btn" href="{{ path('restaurateur_product_new') }}">Ajouter un premier produit</a>
+            <a class="btn" href="{{ path('restaurateur_dish_new') }}">Ajouter un premier plat</a>
         </div>
     {% endfor %}
 {% endblock %}

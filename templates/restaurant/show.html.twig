@@ -13,13 +13,13 @@
             <h1>{{ restaurant.name }}</h1>
             <div class="muted">{{ restaurant.cuisineType }} · {{ restaurant.address }}</div>
             {# Le minimum se voit avant de remplir le panier (retour P15). #}
-            <div>Minimum de commande : <strong class="price">{{ restaurant.minimumOrderAmount|money }}</strong> <span class="muted">(prix des produits uniquement)</span></div>
+            <div>Minimum de commande : <strong class="price">{{ restaurant.minimumOrderAmount|money }}</strong> <span class="muted">(prix des plats uniquement)</span></div>
         </div>
     </div>
 
     {% if cartIsElsewhere %}
         <div class="notice spread">
-            <span>Votre panier contient déjà des produits{% if cart.restaurant %} de {{ cart.restaurant.name }}{% endif %}. Un panier ne contient qu'un seul restaurant.</span>
+            <span>Votre panier contient déjà des plats{% if cart.restaurant %} de {{ cart.restaurant.name }}{% endif %}. Un panier ne contient qu'un seul restaurant.</span>
             <span class="row">
                 <a class="btn small secondary" href="{{ path('app_cart') }}">Voir mon panier</a>
                 <form method="post" action="{{ path('app_cart_clear') }}">
@@ -35,7 +35,7 @@
         <div class="card empty">
             <div class="emoji" aria-hidden="true">🍽️</div>
             <h2>La carte est vide pour le moment</h2>
-            <p>Ce restaurant n'a pas encore de produit à commander.</p>
+            <p>Ce restaurant n'a pas encore de plat à commander.</p>
         </div>
     {% elseif menu|length > 1 %}
         <nav class="chips sections" aria-label="Rubriques de la carte">
@@ -46,19 +46,19 @@
     {% for key, rubrique in menu %}
         <section class="card rubrique" id="{{ key }}">
             <h2>{{ rubrique.section.label }}</h2>
-            {% for product in rubrique.products %}
-                {% set inCart = cartIsElsewhere ? 0 : (quantities[product.id] ?? 0) %}
-                <div class="menu-item" id="produit-{{ product.id }}">
+            {% for dish in rubrique.dishes %}
+                {% set inCart = cartIsElsewhere ? 0 : (quantities[dish.id] ?? 0) %}
+                <div class="menu-item" id="plat-{{ dish.id }}">
                     <div class="what">
-                        <h3>{{ product.name }}{% if inCart %} <span class="pill">{{ inCart }} au panier</span>{% endif %}</h3>
-                        {% if product.description %}<p class="muted">{{ product.description }}</p>{% endif %}
+                        <h3>{{ dish.name }}{% if inCart %} <span class="pill">{{ inCart }} au panier</span>{% endif %}</h3>
+                        {% if dish.description %}<p class="muted">{{ dish.description }}</p>{% endif %}
                     </div>
                     <div class="row">
-                        <span class="price">{{ product.price|money }}</span>
-                        <form method="post" action="{{ path('app_cart_add', {id: product.id}) }}" class="row">
+                        <span class="price">{{ dish.price|money }}</span>
+                        <form method="post" action="{{ path('app_cart_add', {id: dish.id}) }}" class="row">
                             <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
-                            <input type="number" name="quantity" value="1" min="1" max="50" required aria-label="Quantité de {{ product.name }}" {{ cartIsElsewhere ? 'disabled' }}>
-                            <button class="btn" type="submit" aria-label="Ajouter {{ product.name }} au panier" {{ cartIsElsewhere ? 'disabled' }}>Ajouter</button>
+                            <input type="number" name="quantity" value="1" min="1" max="50" required aria-label="Quantité de {{ dish.name }}" {{ cartIsElsewhere ? 'disabled' }}>
+                            <button class="btn" type="submit" aria-label="Ajouter {{ dish.name }} au panier" {{ cartIsElsewhere ? 'disabled' }}>Ajouter</button>
                         </form>
                     </div>
                 </div>
@@ -69,10 +69,10 @@
     {% if not cartIsElsewhere and not cart.isEmpty %}
         <div class="cartbar">
             <div>
-                <strong>{{ cart.total|money }}</strong> dans votre panier<br>
+                <strong>{{ cart.dishesAmount|money }}</strong> dans votre panier<br>
                 {% if not cart.missing.isZero %}
                     Encore {{ cart.missing|money }} pour atteindre le minimum
-                    <div class="progress"><span style="width:{{ (100 * cart.total.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
+                    <div class="progress"><span style="width:{{ (100 * cart.dishesAmount.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
                 {% else %}
                     Minimum atteint, vous pouvez commander
                 {% endif %}

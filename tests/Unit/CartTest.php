@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 final class CartTest extends TestCase
 {
-    public function testAddingTheSameProductTwiceAddsTheQuantities(): void
+    public function testAddingTheSameDishTwiceAddsTheQuantities(): void
     {
         $cart = new Cart();
         $cart->add(1, 10, 2);
@@ -26,7 +26,7 @@ final class CartTest extends TestCase
         $cart->add(2, 20);
     }
 
-    public function testSettingTheQuantityToZeroRemovesTheProduct(): void
+    public function testSettingTheQuantityToZeroRemovesTheDish(): void
     {
         $cart = new Cart();
         $cart->add(1, 10, 2);
@@ -47,7 +47,7 @@ final class CartTest extends TestCase
         self::assertSame(2, $cart->getRestaurantId());
     }
 
-    public function testTheQuantityOfAProductIsCapped(): void
+    public function testTheQuantityOfADishIsCapped(): void
     {
         $cart = new Cart();
         $cart->add(1, 10, 40);

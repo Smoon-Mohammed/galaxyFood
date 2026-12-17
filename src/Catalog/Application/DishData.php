@@ -3,11 +3,11 @@
 namespace App\Catalog\Application;
 
 use App\Catalog\Domain\MenuSection;
-use App\Catalog\Domain\Product;
+use App\Catalog\Domain\Dish;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/** Données saisies par le restaurateur pour un produit de sa carte (annexe B). */
-final class ProductData
+/** Données saisies par le restaurateur pour un plat de sa carte (annexe B). */
+final class DishData
 {
     #[Assert\NotBlank(message: 'Le nom est obligatoire.')]
     #[Assert\Length(max: 120, maxMessage: 'Le nom doit rester court ({{ limit }} caractères maximum).')]
@@ -26,13 +26,13 @@ final class ProductData
     public ?MenuSection $section = MenuSection::Main;
 
     /** Pour pré-remplir le formulaire de modification. */
-    public static function fromProduct(Product $product): self
+    public static function fromDish(Dish $dish): self
     {
         $data = new self();
-        $data->name = $product->getName();
-        $data->description = $product->getDescription();
-        $data->price = $product->getPrice()->cents();
-        $data->section = $product->getSection();
+        $data->name = $dish->getName();
+        $data->description = $dish->getDescription();
+        $data->price = $dish->getPrice()->cents();
+        $data->section = $dish->getSection();
 
         return $data;
     }

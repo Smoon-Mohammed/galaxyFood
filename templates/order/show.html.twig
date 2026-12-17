@@ -11,18 +11,18 @@
     </p>
     <div class="card">
         <table class="stack">
-            <thead><tr><th>Produit</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead>
+            <thead><tr><th>Plat</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Montant</th></tr></thead>
             <tbody>
                 {% for line in order.lines %}
                     <tr>
-                        <td class="main"><strong>{{ line.productName }}</strong></td>
+                        <td class="main"><strong>{{ line.dishName }}</strong></td>
                         <td class="num" data-label="Quantité">{{ line.quantity }}</td>
                         <td class="num" data-label="Prix unitaire">{{ line.unitPrice|money }}</td>
-                        <td class="num" data-label="Total">{{ line.lineTotal|money }}</td>
+                        <td class="num" data-label="Montant">{{ line.amount|money }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
-            <tfoot><tr><td colspan="3" class="main">Total</td><td class="num">{{ order.total|money }}</td></tr></tfoot>
+            <tfoot><tr><td colspan="3" class="main">Montant des plats</td><td class="num">{{ order.dishesAmount|money }}</td></tr></tfoot>
         </table>
         <p class="muted">Les prix sont ceux du jour de la commande : ils ne changent pas si la carte change.</p>
     </div>

@@ -5,10 +5,10 @@ namespace App\Catalog\Domain;
 use App\Shared\Domain\Money;
 
 /**
- * Produit de la carte : un nom, une petite description, un prix et sa rubrique (annexe B).
- * Mapping Doctrine : Catalog/Infrastructure/Persistence/Mapping/Product.orm.xml.
+ * Plat de la carte : un nom, une petite description, un prix et sa rubrique (annexe B).
+ * Mapping Doctrine : Catalog/Infrastructure/Persistence/Mapping/Dish.orm.xml.
  */
-class Product
+class Dish
 {
     private ?int $id = null;
     private Restaurant $restaurant;
@@ -17,7 +17,7 @@ class Product
     /** Prix TTC, strictement supérieur à zéro (C 3.1). */
     private Money $price;
     private MenuSection $section;
-    /** Un produit masqué ne peut plus être commandé (annexe B, C 4.2). */
+    /** Un plat masqué ne peut plus être commandé (annexe B, C 4.2). */
     private bool $available = true;
 
     public function __construct(Restaurant $restaurant, string $name, Money $price, MenuSection $section = MenuSection::Main, string $description = '')
@@ -27,7 +27,7 @@ class Product
         $this->changePrice($price);
         $this->moveTo($section);
         $this->describe($description);
-        $restaurant->addProduct($this);
+        $restaurant->addDish($this);
     }
 
     public function getId(): ?int
@@ -48,7 +48,7 @@ class Product
     public function rename(string $name): void
     {
         if ('' === trim($name)) {
-            throw new \DomainException('Le nom du produit est obligatoire.');
+            throw new \DomainException('Le nom du plat est obligatoire.');
         }
         $this->name = trim($name);
     }
