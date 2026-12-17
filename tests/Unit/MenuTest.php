@@ -5,7 +5,9 @@ namespace App\Tests\Unit;
 use App\Catalog\Domain\MenuSection;
 use App\Catalog\Domain\Product;
 use App\Catalog\Domain\Restaurant;
+use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
+use App\Shared\Domain\Money;
 use PHPUnit\Framework\TestCase;
 
 final class MenuTest extends TestCase
@@ -13,15 +15,15 @@ final class MenuTest extends TestCase
     public function testAPriceMustBeGreaterThanZero(): void
     {
         $this->expectException(\DomainException::class);
-        new Product(new Restaurant('Resto'), 'Eau', 0, MenuSection::Drink);
+        new Product(new Restaurant('Resto'), 'Eau', Money::fromCents(0), MenuSection::Drink);
     }
 
-    public function testANegativePriceChangeIsRefused(): void
+    public function testAPriceChangeToZeroIsRefused(): void
     {
-        $product = new Product(new Restaurant('Resto'), 'Eau', 200, MenuSection::Drink);
+        $product = new Product(new Restaurant('Resto'), 'Eau', Money::fromCents(200), MenuSection::Drink);
 
         $this->expectException(\DomainException::class);
-        $product->changePrice(-100);
+        $product->changePrice(Money::zero());
     }
 
     public function testThereAreExactlyFourSections(): void
@@ -32,8 +34,8 @@ final class MenuTest extends TestCase
     public function testAHiddenProductIsNotOnTheCustomerMenu(): void
     {
         $restaurant = new Restaurant('Resto');
-        $salade = new Product($restaurant, 'Salade', 700, MenuSection::Starter);
-        $tarte = new Product($restaurant, 'Tarte', 500, MenuSection::Dessert);
+        $salade = new Product($restaurant, 'Salade', Money::fromCents(700), MenuSection::Starter);
+        $tarte = new Product($restaurant, 'Tarte', Money::fromCents(500), MenuSection::Dessert);
         $tarte->hide();
 
         $menu = $restaurant->getAvailableMenu();
@@ -45,8 +47,8 @@ final class MenuTest extends TestCase
     public function testTheFullMenuShowsHiddenProductsInTheSectionOrder(): void
     {
         $restaurant = new Restaurant('Resto');
-        new Product($restaurant, 'Coca', 300, MenuSection::Drink);
-        $salade = new Product($restaurant, 'Salade', 700, MenuSection::Starter);
+        new Product($restaurant, 'Coca', Money::fromCents(300), MenuSection::Drink);
+        $salade = new Product($restaurant, 'Salade', Money::fromCents(700), MenuSection::Starter);
         $salade->hide();
 
         self::assertSame(['entree', 'boisson'], array_keys($restaurant->getFullMenu()));
@@ -55,9 +57,9 @@ final class MenuTest extends TestCase
     public function testTheMenuFollowsTheSectionOrder(): void
     {
         $restaurant = new Restaurant('Resto');
-        new Product($restaurant, 'Coca', 300, MenuSection::Drink);
-        new Product($restaurant, 'Lasagnes', 1300, MenuSection::Main);
-        new Product($restaurant, 'Bruschetta', 600, MenuSection::Starter);
+        new Product($restaurant, 'Coca', Money::fromCents(300), MenuSection::Drink);
+        new Product($restaurant, 'Lasagnes', Money::fromCents(1300), MenuSection::Main);
+        new Product($restaurant, 'Bruschetta', Money::fromCents(600), MenuSection::Starter);
 
         self::assertSame(['entree', 'plat', 'boisson'], array_keys($restaurant->getAvailableMenu()));
     }
@@ -69,7 +71,7 @@ final class MenuTest extends TestCase
 
     public function testOneRestaurateurManagesOneRestaurant(): void
     {
-        $chef = User::restaurateur('chef@example.com', 'Marco', 'Rossi');
+        $chef = User::restaurateur(Email::fromString('chef@example.com'), 'Marco', 'Rossi');
         $first = new Restaurant('Premier');
         $first->assignOwner($chef);
 
@@ -81,13 +83,13 @@ final class MenuTest extends TestCase
     public function testACustomerCannotManageARestaurant(): void
     {
         $this->expectException(\DomainException::class);
-        (new Restaurant('Resto'))->assignOwner(User::customer('lea@example.com', 'Léa', 'Martin'));
+        (new Restaurant('Resto'))->assignOwner(User::customer(Email::fromString('lea@example.com'), 'Léa', 'Martin'));
     }
 
     public function testARestaurateurDoesNotManageAnotherRestaurant(): void
     {
-        $marco = User::restaurateur('marco@example.com', 'Marco', 'Rossi');
-        $yuki = User::restaurateur('yuki@example.com', 'Yuki', 'Tanaka');
+        $marco = User::restaurateur(Email::fromString('marco@example.com'), 'Marco', 'Rossi');
+        $yuki = User::restaurateur(Email::fromString('yuki@example.com'), 'Yuki', 'Tanaka');
         $pizzeria = new Restaurant('Pizzeria');
         $pizzeria->assignOwner($marco);
 

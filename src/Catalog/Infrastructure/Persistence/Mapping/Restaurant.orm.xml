@@ -8,7 +8,7 @@
         <field name="name" type="string" length="120"/>
         <field name="address" type="string" length="255"/>
         <field name="cuisineType" type="string" length="80"/>
-        <field name="minimumOrderAmount" type="integer"/>
+        <field name="minimumOrderAmount" type="money"/>
         <field name="open" type="boolean" column="is_open"/>
         <field name="createdAt" type="datetime_immutable"/>
         <one-to-one field="owner" target-entity="App\Identity\Domain\User" inversed-by="restaurant">

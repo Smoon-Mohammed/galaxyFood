@@ -6,7 +6,7 @@
     <entity name="App\Identity\Domain\User" table="`user`"
             repository-class="App\Identity\Infrastructure\Persistence\DoctrineUserRepository">
         <id name="id" type="integer"><generator strategy="AUTO"/></id>
-        <field name="email" type="string" length="180" unique="true"/>
+        <field name="email" type="email" length="180" unique="true"/>
         <field name="roles" type="json"/>
         <field name="password" type="string" length="255"/>
         <field name="firstName" type="string" length="100"/>

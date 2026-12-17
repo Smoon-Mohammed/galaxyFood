@@ -3,6 +3,7 @@
 namespace App\Ordering\Domain;
 
 use App\Catalog\Domain\Product;
+use App\Shared\Domain\Money;
 
 /**
  * Ligne de commande : un produit, une quantité, un prix unitaire (annexe D).
@@ -16,10 +17,10 @@ class OrderLine
     private Product $product;
     private string $productName;
     private int $quantity;
-    /** Prix unitaire en centimes au moment de la commande. */
-    private int $unitPrice;
+    /** Prix unitaire au moment de la commande. */
+    private Money $unitPrice;
 
-    public function __construct(Order $order, Product $product, int $quantity, int $unitPrice)
+    public function __construct(Order $order, Product $product, int $quantity, Money $unitPrice)
     {
         if ($quantity < 1) {
             throw new \DomainException('Une ligne avec zéro produit, ça n\'existe pas.');
@@ -56,13 +57,13 @@ class OrderLine
         return $this->quantity;
     }
 
-    public function getUnitPrice(): int
+    public function getUnitPrice(): Money
     {
         return $this->unitPrice;
     }
 
-    public function getLineTotal(): int
+    public function getLineTotal(): Money
     {
-        return $this->quantity * $this->unitPrice;
+        return $this->unitPrice->times($this->quantity);
     }
 }

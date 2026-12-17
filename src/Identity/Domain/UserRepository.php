@@ -10,5 +10,5 @@ interface UserRepository
 {
     public function save(User $user): void;
 
-    public function ofEmail(string $email): ?User;
+    public function ofEmail(Email $email): ?User;
 }

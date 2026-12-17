@@ -5,6 +5,7 @@ namespace App\Tests\Unit;
 use App\Identity\Application\AccountData;
 use App\Identity\Application\PasswordHasher;
 use App\Identity\Application\RegisterCustomer;
+use App\Identity\Domain\Email;
 use App\Identity\Domain\EmailAlreadyUsed;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
@@ -35,9 +36,9 @@ final class RegisterCustomerTest extends TestCase
         $customer = ($this->registerCustomer)($this->data('Lea@Example.com'));
 
         self::assertTrue($customer->isCustomer());
-        self::assertSame('lea@example.com', $customer->getEmail());
+        self::assertSame('lea@example.com', (string) $customer->getEmail());
         self::assertSame('haché:motdepasse1', $customer->getPassword());
-        self::assertSame($customer, $this->users->ofEmail('lea@example.com'));
+        self::assertSame($customer, $this->users->ofEmail(Email::fromString('lea@example.com')));
     }
 
     public function testAnEmailServesOnlyOneAccountWhateverItsCase(): void
@@ -67,11 +68,11 @@ final class InMemoryUsers implements UserRepository
 
     public function save(User $user): void
     {
-        $this->users[$user->getEmail()] = $user;
+        $this->users[(string) $user->getEmail()] = $user;
     }
 
-    public function ofEmail(string $email): ?User
+    public function ofEmail(Email $email): ?User
     {
-        return $this->users[User::normalizeEmail($email)] ?? null;
+        return $this->users[(string) $email] ?? null;
     }
 }

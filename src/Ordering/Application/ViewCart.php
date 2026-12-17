@@ -6,6 +6,7 @@ use App\Catalog\Domain\Product;
 use App\Catalog\Domain\ProductRepository;
 use App\Catalog\Domain\RestaurantRepository;
 use App\Ordering\Domain\CartRepository;
+use App\Shared\Domain\Money;
 
 /**
  * Cas d'usage « Voir mon panier » : relie les identifiants du panier aux produits de la carte.
@@ -27,12 +28,14 @@ final class ViewCart
         $quantities = $cart->getQuantities();
 
         $items = [];
+        $total = Money::zero();
         foreach ($this->products->ofIds(array_keys($quantities)) as $product) {
-            $items[] = [$product, $quantities[$product->getId()]];
+            $quantity = $quantities[$product->getId()];
+            $items[] = [$product, $quantity];
+            $total = $total->add($product->getPrice()->times($quantity));
         }
 
-        $total = array_sum(array_map(fn (array $i): int => $i[0]->getPrice() * $i[1], $items));
-        $missing = null === $restaurant ? 0 : max(0, $restaurant->getMinimumOrderAmount() - $total);
+        $missing = $restaurant?->getMinimumOrderAmount()->minusDownToZero($total) ?? Money::zero();
 
         return new CartView($restaurant, $items, $total, $missing);
     }

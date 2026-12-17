@@ -5,8 +5,10 @@ namespace App\Shared\Infrastructure\DataFixtures;
 use App\Catalog\Domain\MenuSection;
 use App\Catalog\Domain\Product;
 use App\Catalog\Domain\Restaurant;
+use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Ordering\Domain\Order;
+use App\Shared\Domain\Money;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -25,7 +27,7 @@ final class AppFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
-        $manager->persist($this->withPassword(User::operations('operations@foodgalaxy.test', 'Camille', 'Opérations')));
+        $manager->persist($this->withPassword(User::operations(Email::fromString('operations@foodgalaxy.test'), 'Camille', 'Opérations')));
 
         $restaurants = [
             ['Pizzeria Bellecour', '12 place Bellecour, 69002 Lyon', 'Pizzeria', 1500, true, ['marco@foodgalaxy.test', 'Marco', 'Rossi'], [
@@ -143,23 +145,23 @@ final class AppFixtures extends Fixture
 
         $firstOpen = null;
         foreach ($restaurants as [$name, $address, $cuisine, $minimum, $open, $owner, $products]) {
-            $restaurant = new Restaurant($name, $address, $cuisine, $minimum);
+            $restaurant = new Restaurant($name, $address, $cuisine, Money::fromCents($minimum));
             if ($open) {
                 $restaurant->open();
             }
             if ($owner) {
-                $restaurateur = $this->withPassword(User::restaurateur(...$owner));
+                $restaurateur = $this->withPassword(User::restaurateur(Email::fromString($owner[0]), $owner[1], $owner[2]));
                 $restaurant->assignOwner($restaurateur);
                 $manager->persist($restaurateur);
             }
             $manager->persist($restaurant);
             foreach ($products as [$section, $productName, $description, $price]) {
-                $manager->persist(new Product($restaurant, $productName, $price, $section, $description));
+                $manager->persist(new Product($restaurant, $productName, Money::fromCents($price), $section, $description));
             }
             $firstOpen ??= $restaurant;
         }
 
-        $lea = $this->withPassword(User::customer('lea@foodgalaxy.test', 'Léa', 'Martin'));
+        $lea = $this->withPassword(User::customer(Email::fromString('lea@foodgalaxy.test'), 'Léa', 'Martin'));
         $manager->persist($lea);
 
         $products = $firstOpen->getProducts()->toArray();

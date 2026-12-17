@@ -40,7 +40,7 @@ Cette commande ne renvoie rien.
 ```
 src/
 ├── Identity/                      comptes
-│   ├── Domain/                    User, UserRepository (interface), EmailAlreadyUsed
+│   ├── Domain/                    User, Email, UserRepository (interface), EmailAlreadyUsed
 │   ├── Application/               RegisterCustomer, AccountData, PasswordHasher (interface)
 │   └── Infrastructure/
 │       ├── Controller/            SecurityController, RegistrationController
@@ -66,9 +66,12 @@ src/
 │       ├── Persistence/           DoctrineOrderRepository + Mapping/Order.orm.xml, OrderLine.orm.xml
 │       ├── Session/               SessionCartRepository
 │       └── Twig/                  CartExtension (le compteur du panier)
+├── Promotion/
+│   └── Domain/                    PromoCode
 └── Shared/
     ├── Domain/                    Money
-    └── Infrastructure/            Twig/MoneyExtension, DataFixtures/AppFixtures, Routing/EntityId (forme des id dans les URL)
+    └── Infrastructure/            Twig/MoneyExtension, DataFixtures/AppFixtures, Routing/EntityId (forme des id dans les URL),
+                                   Persistence/MoneyDoctrineType
 ```
 
 ## 5. Exemple complet : « Passer commande »
@@ -112,6 +115,18 @@ Symfony relie chaque interface à sa seule implémentation tout seul (autowiring
 | Formulaire d'inscription vide → erreur 500 | Messages « obligatoire » sur chaque champ | Bug trouvé pendant la réorganisation. |
 
 La base de données n'a pas changé : `doctrine:schema:validate` confirme que le mapping XML produit exactement le même schéma, donc aucune migration n'a été nécessaire.
+
+## 7 bis. Les value objects (atelier 3)
+
+Une valeur fausse ne peut pas exister : elle est vérifiée à la création, pas dans chaque formulaire. Aucune ne change après sa création.
+
+| Value object | Refuse | Remet en forme tout seul | Sert à |
+|---|---|---|---|
+| `Shared\Domain\Money` | un montant négatif | — | additionner, multiplier par une quantité, comparer au minimum, afficher |
+| `Identity\Domain\Email` | vide, mal formé, plus de 180 caractères | espaces autour, majuscules | reconnaître un compte |
+| `Promotion\Domain\PromoCode` | moins de 3 ou plus de 20 caractères, autre chose que lettres et chiffres | espaces, minuscules | comparer le code saisi (branché au mois 2) |
+
+La base ne change pas : `MoneyDoctrineType` et `EmailDoctrineType` convertissent vers de simples colonnes INT et VARCHAR.
 
 ## 8. Compromis assumés (à dire avant qu'on vous les reproche)
 

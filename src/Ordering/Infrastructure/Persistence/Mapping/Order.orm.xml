@@ -9,7 +9,7 @@
         </indexes>
         <id name="id" type="integer"><generator strategy="AUTO"/></id>
         <field name="placedAt" type="datetime_immutable"/>
-        <field name="total" type="integer"/>
+        <field name="total" type="money"/>
         <many-to-one field="customer" target-entity="App\Identity\Domain\User">
             <join-column name="customer_id" referenced-column-name="id" nullable="false"/>
         </many-to-one>

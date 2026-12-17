@@ -5,6 +5,7 @@ namespace App\Ordering\Domain;
 use App\Catalog\Domain\Product;
 use App\Catalog\Domain\Restaurant;
 use App\Identity\Domain\User;
+use App\Shared\Domain\Money;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 
@@ -27,8 +28,8 @@ class Order
     /** @var Collection<int, OrderLine> */
     private Collection $lines;
 
-    /** Montant des produits en centimes, figé au moment de la commande. */
-    private int $total;
+    /** Montant des produits, figé au moment de la commande. */
+    private Money $total;
 
     private function __construct(User $customer, Restaurant $restaurant, \DateTimeImmutable $placedAt)
     {
@@ -36,7 +37,7 @@ class Order
         $this->restaurant = $restaurant;
         $this->placedAt = $placedAt;
         $this->lines = new ArrayCollection();
-        $this->total = 0;
+        $this->total = Money::zero();
     }
 
     /**
@@ -71,12 +72,12 @@ class Order
                 throw OrderRefused::invalidQuantity($product->getName());
             }
             // Le prix unitaire est celui du jour de la commande (C 3.2, annexe D).
-            $order->lines->add(new OrderLine($order, $product, $quantity, $product->getPrice()));
+            $line = new OrderLine($order, $product, $quantity, $product->getPrice());
+            $order->lines->add($line);
+            $order->total = $order->total->add($line->getLineTotal());
         }
 
-        $order->total = array_sum(array_map(fn (OrderLine $l) => $l->getLineTotal(), $order->lines->toArray()));
-
-        if ($order->total < $restaurant->getMinimumOrderAmount()) {
+        if ($order->total->isLessThan($restaurant->getMinimumOrderAmount())) {
             throw OrderRefused::belowMinimum($restaurant->getMinimumOrderAmount(), $order->total);
         }
 
@@ -110,7 +111,7 @@ class Order
     }
 
     /** Somme des lignes, quantité × prix unitaire, rien de plus pour l'instant (annexe D). */
-    public function getTotal(): int
+    public function getTotal(): Money
     {
         return $this->total;
     }

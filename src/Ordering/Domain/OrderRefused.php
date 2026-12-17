@@ -34,12 +34,12 @@ final class OrderRefused extends \DomainException
         return new self(sprintf('La quantité de « %s » doit être d\'au moins 1.', $product));
     }
 
-    public static function belowMinimum(int $minimum, int $productsAmount): self
+    public static function belowMinimum(Money $minimum, Money $productsAmount): self
     {
         return new self(sprintf(
             'Le minimum de commande de ce restaurant est de %s (votre panier : %s).',
-            Money::format($minimum),
-            Money::format($productsAmount),
+            $minimum->format(),
+            $productsAmount->format(),
         ));
     }
 

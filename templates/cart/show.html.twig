@@ -26,7 +26,7 @@
                             <span class="muted">{{ product.price|money }} l'unité</span>
                             {% if not product.available %}<span class="pill ko">plus disponible : à retirer</span>{% endif %}
                         </div>
-                        <div class="total price">{{ (product.price * quantity)|money }}</div>
+                        <div class="total price">{{ product.price.times(quantity)|money }}</div>
                         {# Chaque bouton envoie la nouvelle quantité : aucun JavaScript nécessaire. #}
                         <form method="post" action="{{ path('app_cart_quantity', {id: product.id}) }}" class="row">
                             <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
@@ -45,15 +45,15 @@
                 <div class="spread"><h2>Total</h2><span class="price">{{ total|money }}</span></div>
                 {% if not restaurant.isOpen %}
                     <div class="notice danger">{{ restaurant.name }} est fermé pour le moment : la commande ne peut pas être passée.</div>
-                {% elseif missing > 0 %}
+                {% elseif not missing.isZero %}
                     <div>Minimum de commande de {{ restaurant.minimumOrderAmount|money }} : <strong>il manque {{ missing|money }}</strong>.</div>
-                    <div class="progress"><span style="width:{{ (100 * total / restaurant.minimumOrderAmount)|round }}%"></span></div>
+                    <div class="progress"><span style="width:{{ (100 * total.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
                 {% endif %}
 
                 {% if is_granted('ROLE_CUSTOMER') %}
                     <form method="post" action="{{ path('app_cart_checkout') }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
-                        <button class="btn wide" type="submit" {{ missing > 0 or not restaurant.isOpen ? 'disabled' }}>Passer commande</button>
+                        <button class="btn wide" type="submit" {{ not missing.isZero or not restaurant.isOpen ? 'disabled' }}>Passer commande</button>
                     </form>
                     <p class="muted">Le paiement est considéré comme effectué pour l'instant.</p>
                 {% elseif app.user %}

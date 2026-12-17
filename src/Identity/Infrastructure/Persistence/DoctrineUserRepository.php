@@ -2,6 +2,7 @@
 
 namespace App\Identity\Infrastructure\Persistence;
 
+use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -28,9 +29,9 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
         $this->getEntityManager()->flush();
     }
 
-    public function ofEmail(string $email): ?User
+    public function ofEmail(Email $email): ?User
     {
-        return $this->findOneBy(['email' => User::normalizeEmail($email)]);
+        return $this->findOneBy(['email' => $email]);
     }
 
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void

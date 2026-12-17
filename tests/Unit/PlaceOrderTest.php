@@ -6,8 +6,10 @@ use App\Catalog\Domain\MenuSection;
 use App\Ordering\Domain\Order;
 use App\Catalog\Domain\Product;
 use App\Catalog\Domain\Restaurant;
+use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Ordering\Domain\OrderRefused;
+use App\Shared\Domain\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,18 +24,18 @@ final class PlaceOrderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->customer = User::customer('lea@example.com', 'Léa', 'Martin');
-        $this->pizzeria = new Restaurant('Pizzeria Bellecour', '1 place Bellecour, Lyon', 'Pizzeria', 1500);
+        $this->customer = User::customer(Email::fromString('lea@example.com'), 'Léa', 'Martin');
+        $this->pizzeria = new Restaurant('Pizzeria Bellecour', '1 place Bellecour, Lyon', 'Pizzeria', Money::fromCents(1500));
         $this->pizzeria->open();
-        $this->margherita = new Product($this->pizzeria, 'Margherita', 1050, MenuSection::Main);
-        $this->tiramisu = new Product($this->pizzeria, 'Tiramisu', 590, MenuSection::Dessert);
+        $this->margherita = new Product($this->pizzeria, 'Margherita', Money::fromCents(1050), MenuSection::Main);
+        $this->tiramisu = new Product($this->pizzeria, 'Tiramisu', Money::fromCents(590), MenuSection::Dessert);
     }
 
     public function testTheTotalIsTheSumOfQuantityTimesUnitPriceToTheCent(): void
     {
         $order = Order::place($this->customer, $this->pizzeria, [[$this->margherita, 2], [$this->tiramisu, 1]]);
 
-        self::assertSame(2 * 1050 + 590, $order->getTotal());
+        self::assertSame(2 * 1050 + 590, $order->getTotal()->cents());
         self::assertCount(2, $order->getLines());
     }
 
@@ -61,30 +63,30 @@ final class PlaceOrderTest extends TestCase
 
     public function testAnOrderExactlyAtTheMinimumIsAccepted(): void
     {
-        $sushi = new Restaurant('Sushi Saxe', '2 avenue de Saxe, Lyon', 'Japonais', 1000);
+        $sushi = new Restaurant('Sushi Saxe', '2 avenue de Saxe, Lyon', 'Japonais', Money::fromCents(1000));
         $sushi->open();
-        $plateau = new Product($sushi, 'Plateau', 1000);
+        $plateau = new Product($sushi, 'Plateau', Money::fromCents(1000));
 
-        self::assertSame(1000, Order::place($this->customer, $sushi, [[$plateau, 1]])->getTotal());
+        self::assertSame(1000, Order::place($this->customer, $sushi, [[$plateau, 1]])->getTotal()->cents());
     }
 
     public function testEachRestaurantHasItsOwnMinimum(): void
     {
-        $sushi = new Restaurant('Sushi Saxe', '2 avenue de Saxe, Lyon', 'Japonais', 1000);
+        $sushi = new Restaurant('Sushi Saxe', '2 avenue de Saxe, Lyon', 'Japonais', Money::fromCents(1000));
         $sushi->open();
-        $maki = new Product($sushi, 'Maki', 1050);
+        $maki = new Product($sushi, 'Maki', Money::fromCents(1050));
 
         // 10,50 € passe chez le japonais (10 €) mais pas à la pizzeria (15 €).
-        self::assertSame(1050, Order::place($this->customer, $sushi, [[$maki, 1]])->getTotal());
+        self::assertSame(1050, Order::place($this->customer, $sushi, [[$maki, 1]])->getTotal()->cents());
         $this->expectException(OrderRefused::class);
         Order::place($this->customer, $this->pizzeria, [[$this->margherita, 1]]);
     }
 
     public function testAnOrderOnlyContainsProductsOfItsRestaurant(): void
     {
-        $sushi = new Restaurant('Sushi Saxe', '2 avenue de Saxe, Lyon', 'Japonais', 1000);
+        $sushi = new Restaurant('Sushi Saxe', '2 avenue de Saxe, Lyon', 'Japonais', Money::fromCents(1000));
         $sushi->open();
-        $maki = new Product($sushi, 'Maki', 800);
+        $maki = new Product($sushi, 'Maki', Money::fromCents(800));
 
         $this->expectException(OrderRefused::class);
         Order::place($this->customer, $this->pizzeria, [[$this->margherita, 2], [$maki, 1]]);
@@ -94,10 +96,10 @@ final class PlaceOrderTest extends TestCase
     {
         $order = Order::place($this->customer, $this->pizzeria, [[$this->margherita, 2]]);
 
-        $this->margherita->changePrice(1200);
+        $this->margherita->changePrice(Money::fromCents(1200));
 
-        self::assertSame(1050, $order->getLines()->first()->getUnitPrice());
-        self::assertSame(2100, $order->getTotal());
+        self::assertSame(1050, $order->getLines()->first()->getUnitPrice()->cents());
+        self::assertSame(2100, $order->getTotal()->cents());
     }
 
     public function testALineWithZeroQuantityDoesNotExist(): void
@@ -114,7 +116,7 @@ final class PlaceOrderTest extends TestCase
 
     public function testOnlyACustomerAccountCanOrder(): void
     {
-        $restaurateur = User::restaurateur('chef@example.com', 'Marco', 'Rossi');
+        $restaurateur = User::restaurateur(Email::fromString('chef@example.com'), 'Marco', 'Rossi');
 
         $this->expectException(OrderRefused::class);
         Order::place($restaurateur, $this->pizzeria, [[$this->margherita, 2]]);
@@ -125,6 +127,6 @@ final class PlaceOrderTest extends TestCase
         $order = Order::place($this->customer, $this->pizzeria, [[$this->margherita, 2]]);
 
         self::assertTrue($order->belongsTo($this->customer));
-        self::assertFalse($order->belongsTo(User::customer('tom@example.com', 'Tom', 'Durand')));
+        self::assertFalse($order->belongsTo(User::customer(Email::fromString('tom@example.com'), 'Tom', 'Durand')));
     }
 }

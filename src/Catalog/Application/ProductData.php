@@ -31,7 +31,7 @@ final class ProductData
         $data = new self();
         $data->name = $product->getName();
         $data->description = $product->getDescription();
-        $data->price = $product->getPrice();
+        $data->price = $product->getPrice()->cents();
         $data->section = $product->getSection();
 
         return $data;

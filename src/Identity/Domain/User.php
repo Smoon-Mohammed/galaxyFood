@@ -21,7 +21,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public const ROLE_OPERATIONS = 'ROLE_ADMIN';
 
     private ?int $id = null;
-    private string $email;
+    private Email $email;
     /** @var list<string> */
     private array $roles;
     private string $password = '';
@@ -30,12 +30,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?Restaurant $restaurant = null;
     private \DateTimeImmutable $createdAt;
 
-    private function __construct(string $role, string $email, string $firstName, string $lastName)
+    private function __construct(string $role, Email $email, string $firstName, string $lastName)
     {
-        $email = self::normalizeEmail($email);
-        if (!filter_var($email, \FILTER_VALIDATE_EMAIL)) {
-            throw new \DomainException("Cet email n'est pas valide.");
-        }
         if ('' === trim($firstName) || '' === trim($lastName)) {
             throw new \DomainException('Le nom et le prénom sont obligatoires.');
         }
@@ -47,25 +43,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public static function customer(string $email, string $firstName, string $lastName): self
+    public static function customer(Email $email, string $firstName, string $lastName): self
     {
         return new self(self::ROLE_CUSTOMER, $email, $firstName, $lastName);
     }
 
-    public static function restaurateur(string $email, string $firstName, string $lastName): self
+    public static function restaurateur(Email $email, string $firstName, string $lastName): self
     {
         return new self(self::ROLE_RESTAURATEUR, $email, $firstName, $lastName);
     }
 
-    public static function operations(string $email, string $firstName, string $lastName): self
+    public static function operations(Email $email, string $firstName, string $lastName): self
     {
         return new self(self::ROLE_OPERATIONS, $email, $firstName, $lastName);
-    }
-
-    /** Deux écritures du même email désignent le même compte. */
-    public static function normalizeEmail(string $email): string
-    {
-        return mb_strtolower(trim($email));
     }
 
     public function getId(): ?int
@@ -73,14 +63,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->id;
     }
 
-    public function getEmail(): string
+    public function getEmail(): Email
     {
         return $this->email;
     }
 
     public function getUserIdentifier(): string
     {
-        return $this->email;
+        return (string) $this->email;
     }
 
     /** @return list<string> */
@@ -145,11 +135,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
     }
 
+    /** La session ne garde que de quoi reconnaître le compte : il est relu en base à chaque page. */
     public function __serialize(): array
     {
-        $data = (array) $this;
-        $data["\0".self::class."\0password"] = hash('crc32c', $this->password);
+        return [
+            'id' => $this->id,
+            'email' => (string) $this->email,
+            'roles' => $this->roles,
+            'password' => hash('crc32c', $this->password),
+        ];
+    }
 
-        return $data;
+    public function __unserialize(array $data): void
+    {
+        $this->id = $data['id'];
+        $this->email = Email::fromString($data['email']);
+        $this->roles = $data['roles'];
+        $this->password = $data['password'];
     }
 }

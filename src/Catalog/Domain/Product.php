@@ -2,6 +2,8 @@
 
 namespace App\Catalog\Domain;
 
+use App\Shared\Domain\Money;
+
 /**
  * Produit de la carte : un nom, une petite description, un prix et sa rubrique (annexe B).
  * Mapping Doctrine : Catalog/Infrastructure/Persistence/Mapping/Product.orm.xml.
@@ -12,13 +14,13 @@ class Product
     private Restaurant $restaurant;
     private string $name;
     private string $description;
-    /** Prix TTC en centimes, strictement supérieur à zéro (C 3.1). */
-    private int $price;
+    /** Prix TTC, strictement supérieur à zéro (C 3.1). */
+    private Money $price;
     private MenuSection $section;
     /** Un produit masqué ne peut plus être commandé (annexe B, C 4.2). */
     private bool $available = true;
 
-    public function __construct(Restaurant $restaurant, string $name, int $price, MenuSection $section = MenuSection::Main, string $description = '')
+    public function __construct(Restaurant $restaurant, string $name, Money $price, MenuSection $section = MenuSection::Main, string $description = '')
     {
         $this->restaurant = $restaurant;
         $this->rename($name);
@@ -61,18 +63,18 @@ class Product
         $this->description = trim($description);
     }
 
-    public function getPrice(): int
+    public function getPrice(): Money
     {
         return $this->price;
     }
 
     /** Le changement ne touche que les commandes futures : les lignes gardent leur prix (C 3.2). */
-    public function changePrice(int $priceInCents): void
+    public function changePrice(Money $price): void
     {
-        if ($priceInCents <= 0) {
+        if ($price->isZero()) {
             throw new \DomainException('Le prix doit être strictement supérieur à zéro.');
         }
-        $this->price = $priceInCents;
+        $this->price = $price;
     }
 
     public function getSection(): MenuSection

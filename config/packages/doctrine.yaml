@@ -8,6 +8,10 @@ doctrine:
 
         profiling_collect_backtrace: '%kernel.debug%'
         use_savepoints: true
+        # Les value objects du domaine, rangés dans de simples colonnes INT et VARCHAR.
+        types:
+            money: App\Shared\Infrastructure\Persistence\MoneyDoctrineType
+            email: App\Identity\Infrastructure\Persistence\EmailDoctrineType
     orm:
         auto_generate_proxy_classes: true
         enable_lazy_ghost_objects: true

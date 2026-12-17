@@ -3,7 +3,10 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    # Nom propre à l'application : elle ne relit pas les sessions d'un autre site du même serveur,
+    # ni celles écrites avant les value objects (l'email y était un simple texte).
+    session:
+        name: FOODGALAXY
 
     #esi: true
     #fragments: true

@@ -70,9 +70,9 @@
         <div class="cartbar">
             <div>
                 <strong>{{ cart.total|money }}</strong> dans votre panier<br>
-                {% if cart.missing > 0 %}
+                {% if not cart.missing.isZero %}
                     Encore {{ cart.missing|money }} pour atteindre le minimum
-                    <div class="progress"><span style="width:{{ (100 * cart.total / restaurant.minimumOrderAmount)|round }}%"></span></div>
+                    <div class="progress"><span style="width:{{ (100 * cart.total.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
                 {% else %}
                     Minimum atteint, vous pouvez commander
                 {% endif %}

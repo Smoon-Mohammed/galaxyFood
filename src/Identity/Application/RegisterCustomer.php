@@ -2,6 +2,7 @@
 
 namespace App\Identity\Application;
 
+use App\Identity\Domain\Email;
 use App\Identity\Domain\EmailAlreadyUsed;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
@@ -17,14 +18,15 @@ final class RegisterCustomer
     ) {
     }
 
-    /** @throws EmailAlreadyUsed */
+    /** @throws EmailAlreadyUsed|\DomainException */
     public function __invoke(AccountData $data): User
     {
-        if (null !== $this->users->ofEmail((string) $data->email)) {
+        $email = Email::fromString((string) $data->email);
+        if (null !== $this->users->ofEmail($email)) {
             throw new EmailAlreadyUsed();
         }
 
-        $customer = User::customer((string) $data->email, (string) $data->firstName, (string) $data->lastName);
+        $customer = User::customer($email, (string) $data->firstName, (string) $data->lastName);
         $customer->changePassword($this->hasher->hash($customer, (string) $data->plainPassword));
         $this->users->save($customer);
 

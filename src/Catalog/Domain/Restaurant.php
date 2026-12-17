@@ -3,6 +3,7 @@
 namespace App\Catalog\Domain;
 
 use App\Identity\Domain\User;
+use App\Shared\Domain\Money;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 
@@ -16,8 +17,8 @@ class Restaurant
     private string $name;
     private string $address;
     private string $cuisineType;
-    /** Minimum de commande en centimes, calculé sur le seul prix des produits (C 4.3). */
-    private int $minimumOrderAmount;
+    /** Minimum de commande, calculé sur le seul prix des produits (C 4.3). */
+    private Money $minimumOrderAmount;
     /** Un restaurant est créé fermé : c'est le restaurateur qui l'ouvre (annexe B). */
     private bool $open = false;
     private ?User $owner = null;
@@ -25,19 +26,16 @@ class Restaurant
     private Collection $products;
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(string $name, string $address = '', string $cuisineType = '', int $minimumOrderAmount = 0)
+    public function __construct(string $name, string $address = '', string $cuisineType = '', ?Money $minimumOrderAmount = null)
     {
         if ('' === trim($name)) {
             throw new \DomainException('Le nom du restaurant est obligatoire.');
-        }
-        if ($minimumOrderAmount < 0) {
-            throw new \DomainException('Le minimum de commande ne peut pas être négatif.');
         }
 
         $this->name = trim($name);
         $this->address = trim($address);
         $this->cuisineType = trim($cuisineType);
-        $this->minimumOrderAmount = $minimumOrderAmount;
+        $this->minimumOrderAmount = $minimumOrderAmount ?? Money::zero();
         $this->products = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
@@ -62,7 +60,7 @@ class Restaurant
         return $this->cuisineType;
     }
 
-    public function getMinimumOrderAmount(): int
+    public function getMinimumOrderAmount(): Money
     {
         return $this->minimumOrderAmount;
     }

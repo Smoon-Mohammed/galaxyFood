@@ -4,6 +4,7 @@ namespace App\Ordering\Application;
 
 use App\Catalog\Domain\Product;
 use App\Catalog\Domain\Restaurant;
+use App\Shared\Domain\Money;
 
 /** Ce que le client voit de son panier : le restaurant, les produits, le total et ce qu'il manque. */
 final class CartView
@@ -12,8 +13,8 @@ final class CartView
     public function __construct(
         public readonly ?Restaurant $restaurant,
         public readonly array $items,
-        public readonly int $total,
-        public readonly int $missing,
+        public readonly Money $total,
+        public readonly Money $missing,
     ) {
     }
 
