@@ -15,6 +15,20 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # API de l'application mobile : pas de session, un jeton dans chaque requête.
+        api:
+            pattern: ^/api/
+            stateless: true
+            provider: app_user_provider
+            json_login:
+                check_path: api_login
+                username_path: email
+                password_path: password
+                success_handler: App\Identity\Infrastructure\Security\MobileLoginHandler
+                failure_handler: App\Identity\Infrastructure\Security\MobileLoginHandler
+            access_token:
+                token_handler: App\Identity\Infrastructure\Security\MobileTokenHandler
+                failure_handler: App\Identity\Infrastructure\Security\MobileLoginHandler
         main:
             lazy: true
             provider: app_user_provider
@@ -35,6 +49,8 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
+        - { path: ^/api/v1/commandes, roles: ROLE_CUSTOMER }
+        - { path: ^/api/v1/deconnexion, roles: ROLE_CUSTOMER }
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/espace-restaurant, roles: ROLE_RESTAURATEUR }
         - { path: ^/espace-livreur, roles: ROLE_COURIER }

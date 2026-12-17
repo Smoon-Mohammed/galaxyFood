@@ -3,8 +3,8 @@
 namespace App\Ordering\Domain;
 
 /**
- * Port : où vit le panier. Aujourd'hui la session (Ordering/Infrastructure/Session),
- * demain peut-être la base pour l'application mobile : le domaine n'aura pas à changer.
+ * Port : où vit le panier. La session pour le site, la requête pour l'application mobile
+ * (Ordering/Infrastructure/Session) : le domaine n'a pas à le savoir.
  */
 interface CartRepository
 {

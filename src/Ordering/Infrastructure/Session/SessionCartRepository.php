@@ -6,7 +6,7 @@ use App\Ordering\Domain\Cart;
 use App\Ordering\Domain\CartRepository;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-/** Adaptateur du port CartRepository : le panier vit dans la session, rien n'est écrit en base. */
+/** Le panier du site vit dans la session, rien n'est écrit en base. Choisi par CartRepositoryByChannel. */
 final class SessionCartRepository implements CartRepository
 {
     private const SESSION_KEY = 'foodgalaxy_cart';

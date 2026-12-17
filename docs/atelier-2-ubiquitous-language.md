@@ -47,7 +47,7 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Rémunération de course** | Somme due au livreur pour une course effectuée. | Opérations, livreur | « la course compte », paie | — | `CourierEarning` |
 | **Espace restaurant** | Interface où le restaurant reçoit et accepte ses commandes. | Restaurant, opérations | back-office, dashboard, tablette | `RestaurateurController` (/espace-restaurant) | `RestaurantPortal` |
 | **Application livreur** 🔴 | Application où le livreur voit ses courses et déclare la livraison. | Livreur, opérations | « l'application » | `CourierController` (/espace-livreur) | `CourierApp` |
-| **Application mobile client** 🔴 | Application du client, réalisée par une autre entreprise, qui passe par l'API FoodGalaxy. | Produit, prestataire externe | « l'application », l'appli | — | `CustomerApp` (canal `mobile`) |
+| **Application mobile client** 🔴 | Application du client, réalisée par une autre entreprise, qui passe par l'API FoodGalaxy. | Produit, prestataire externe | « l'application », l'appli | API `/api/v1` (`ApiOrderController`) | `CustomerApp` (canal `mobile`) |
 | **Canal** | Origine d'une commande : site ou application mobile client, avec les mêmes règles dans les deux cas. | Produit | plateforme, support | — | `SalesChannel` (`web`, `mobile`) |
 
 ### 1.2 Mots ambigus (post-its rouges)

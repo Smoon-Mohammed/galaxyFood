@@ -42,19 +42,20 @@ Cette commande ne renvoie rien.
 ```
 src/
 ├── Identity/                      comptes
-│   ├── Domain/                    User, Email, UserRepository (interface), EmailAlreadyUsed
-│   ├── Application/               RegisterCustomer, AccountData, PasswordHasher (interface)
+│   ├── Domain/                    User, Email, AccessToken, UserRepository et AccessTokenRepository (interfaces), EmailAlreadyUsed
+│   ├── Application/               RegisterCustomer, OpenMobileSession, CloseMobileSession, AccountData, PasswordHasher (interface)
 │   └── Infrastructure/
-│       ├── Controller/            SecurityController, RegistrationController
+│       ├── Controller/            SecurityController, RegistrationController, ApiAccountController
 │       ├── Form/                  AccountType
-│       ├── Persistence/           DoctrineUserRepository + Mapping/User.orm.xml
-│       └── Security/              SymfonyPasswordHasher
+│       ├── Persistence/           DoctrineUserRepository, DoctrineAccessTokenRepository + Mapping/*.orm.xml
+│       └── Security/              SymfonyPasswordHasher, MobileTokenHandler, MobileLoginHandler
 ├── Catalog/                       restaurants et cartes
 │   ├── Domain/                    Restaurant, Dish, MenuSection, RestaurantRepository, DishRepository
 │   ├── Application/               CreateRestaurant, CreateRestaurateurAccount, ToggleRestaurantOpening,
 │   │                              AddDish, ChangeDish, ToggleDishAvailability, RestaurantData, DishData
 │   └── Infrastructure/
-│       ├── Controller/            HomeController, RestaurantController, RestaurateurController, AdminRestaurantController
+│       ├── Controller/            HomeController, RestaurantController, RestaurateurController, AdminRestaurantController,
+│       │                          ApiRestaurantController
 │       ├── Form/                  RestaurantType, DishType
 │       ├── Persistence/           DoctrineRestaurantRepository, DoctrineDishRepository + Mapping/*.orm.xml
 │       ├── Security/              CurrentRestaurant (le restaurant du restaurateur connecté)
@@ -66,11 +67,12 @@ src/
 │   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ApplyPromoCode, RemovePromoCode, ViewCart, CartView, PlaceOrder,
 │   │                              AcceptOrder, ExpireUnansweredOrders, RecordMealPickedUp, RecordDelivery
 │   └── Infrastructure/
-│       ├── Controller/            CartController, CustomerOrderController, RestaurateurOrderController, AdminOrderController
+│       ├── Controller/            CartController, CustomerOrderController, RestaurateurOrderController, AdminOrderController,
+│       │                          ApiOrderController
 │       ├── Persistence/           DoctrineOrderRepository + Mapping/Order.orm.xml, OrderLine.orm.xml
 │       ├── Console/               ExpireOrdersCommand (app:commandes:expirer)
 │       ├── Event/                 ExpireOrdersBeforeShowingThem
-│       ├── Session/               SessionCartRepository
+│       ├── Session/               SessionCartRepository (site), CartRepositoryByChannel (site ou mobile)
 │       └── Twig/                  CartExtension (le compteur du panier)
 ├── Delivery/                      livreurs et courses
 │   ├── Domain/                    Courier, CourierStatus, Delivery (la course), DeliveryStatus, DeliveryRefused,
@@ -93,7 +95,7 @@ src/
     ├── Domain/                    Money, RecordsEvents
     ├── Application/               Transaction, EventPublisher (interfaces)
     └── Infrastructure/            Twig/MoneyExtension, DataFixtures/AppFixtures, Routing/EntityId (forme des id dans les URL),
-                                   Persistence/MoneyDoctrineType
+                                   Persistence/MoneyDoctrineType, Api/ApiError et ApiErrorListener (erreurs en JSON)
 ```
 
 ## 5. Exemple complet : « Passer commande »
@@ -117,11 +119,12 @@ Un **port** est une interface déclarée par le domaine ou l'application : « j'
 | Port (ce dont on a besoin) | Adaptateur (comment c'est fait) |
 |---|---|
 | `Identity\Domain\UserRepository` | `DoctrineUserRepository` |
+| `Identity\Domain\AccessTokenRepository` | `DoctrineAccessTokenRepository` |
 | `Identity\Application\PasswordHasher` | `SymfonyPasswordHasher` |
 | `Catalog\Domain\RestaurantRepository` | `DoctrineRestaurantRepository` |
 | `Catalog\Domain\DishRepository` | `DoctrineDishRepository` |
 | `Ordering\Domain\OrderRepository` | `DoctrineOrderRepository` |
-| `Ordering\Domain\CartRepository` | `SessionCartRepository` |
+| `Ordering\Domain\CartRepository` | `SessionCartRepository` pour le site, la requête pour le mobile (`CartRepositoryByChannel`) |
 | `Delivery\Domain\CourierRepository` | `DoctrineCourierRepository` |
 | `Delivery\Domain\DeliveryRepository` | `DoctrineDeliveryRepository` |
 | `Promotion\Domain\PromotionRepository` | `DoctrinePromotionRepository` |
@@ -129,7 +132,7 @@ Un **port** est une interface déclarée par le domaine ou l'application : « j'
 | `Shared\Application\Transaction` | `DoctrineTransaction` |
 | `Shared\Application\EventPublisher` | `SymfonyEventPublisher` |
 
-Symfony relie chaque interface à sa seule implémentation tout seul (autowiring). Les tests, eux, peuvent brancher de faux adaptateurs en mémoire. C'est ce que fait `tests/Unit/RegisterCustomerTest.php` : il teste l'inscription sans base de données.
+Symfony relie chaque interface à sa seule implémentation tout seul (autowiring). `CartRepository` en a deux : `CartRepositoryByChannel` est désigné par `#[AsAlias]`. Les tests, eux, peuvent brancher de faux adaptateurs en mémoire. C'est ce que fait `tests/Unit/RegisterCustomerTest.php` : il teste l'inscription sans base de données.
 
 ## 7. Ce qui a changé par rapport à la première version
 

@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Event\ControllerEvent;
 #[AsEventListener]
 final class ExpireOrdersBeforeShowingThem
 {
-    private const ROUTES = '/^(customer_order|restaurateur_(dashboard|order)|admin_order|app_cart)/';
+    private const ROUTES = '/^(customer_order|restaurateur_(dashboard|order)|admin_order|app_cart|api_(order|cart))/';
 
     public function __construct(private readonly ExpireUnansweredOrders $expireOrders)
     {
