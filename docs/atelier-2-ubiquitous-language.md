@@ -18,7 +18,7 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 |---|---|---|---|---|---|
 | **Client** 🔴 | Personne qui commande des plats sur le site ou l'application mobile. | Produit, support, marketing | utilisateur, consommateur, acheteur, « client de l'application » | `User` (rôle `ROLE_CUSTOMER`) | `Customer` |
 | **Restaurant** 🔴 | Établissement partenaire qui prépare les plats et reçoit un versement chaque lundi. | Tous (pour la comptabilité, c'est « le client de FoodGalaxy ») | resto, partenaire, « client » (dans la bouche de la compta) | `Restaurant` | `Restaurant` |
-| **Livreur** | Coursier recruté par FoodGalaxy qui récupère le repas au restaurant et le livre au client. | Opérations, support | coursier, rider, chauffeur | — | `Courier` |
+| **Livreur** | Coursier recruté par FoodGalaxy qui récupère le repas au restaurant et le livre au client. | Opérations, support | coursier, rider, chauffeur | `Courier` | `Courier` |
 | **Plat** | Article de la carte d'un restaurant, avec un prix de carte. | Restaurant, client | produit, article, item | `Dish` | `Dish` |
 | **Carte** | Liste des plats proposés par un restaurant, avec leurs prix. | Restaurant, client | menu, catalogue | `Restaurant::getAvailableMenu()` + `MenuSection` | `Menu` |
 | **Panier** | Sélection de plats d'un client qui n'est pas encore une commande. | Produit, client | commande en cours, brouillon | `Cart` | `Cart` |
@@ -28,11 +28,11 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Délai d'acceptation** | Les 3 minutes dont dispose le restaurant pour accepter une commande. | Opérations, restaurant | timeout, délai de validation | `Order::getAcceptanceDeadline()` | `AcceptanceDeadline` |
 | **Commande expirée** | Commande non acceptée par le restaurant dans le délai d'acceptation. | Opérations, système | « annulée au bout de 3 min », timeout | `CancellationCause::Expired` | `OrderExpired` |
 | **Commande annulée** 🔴 | Commande définitivement arrêtée **avant** que le livreur ait récupéré le repas, qui ne sera ni livrée ni versée au restaurant. | Tous (avec des sens différents, voir 1.2) | « annulée » pour dire expirée, refusée ou non comptée | `OrderCancelled` + `CancellationCause` | `OrderCancelled` (avec un motif `CancellationReason`) |
-| **Livreur attribué** | Un livreur disponible est associé à une commande acceptée. | Opérations, livreur | assigné, dispatché | — | `CourierAssigned` |
-| **Repas récupéré** | Le livreur a pris le repas au restaurant. | Livreur, restaurant | emporté, pick-up | — | `MealPickedUp` |
-| **Livraison déclarée** | Le livreur a indiqué dans son application qu'il a remis le repas, ce qui ne suffit pas encore pour que la commande soit livrée. | Livreur | « livré » (côté app livreur) | — | `DeliveryCompleted` |
-| **Commande livrée** 🔴 | Le livreur a remis le repas au client et FoodGalaxy l'a enregistré. | Livreur, opérations, compta | « marquée livrée dans l'app » | — | `OrderDelivered` |
-| **Course** 🔴 | Trajet d'un livreur pour une commande, du restaurant jusqu'au client. | Livreur, opérations | livraison (au sens du trajet), mission | — | `Delivery` |
+| **Livreur attribué** | Un livreur disponible est associé à une commande acceptée. | Opérations, livreur | assigné, dispatché | `Delivery::assignTo()` | `CourierAssigned` |
+| **Repas récupéré** | Le livreur a pris le repas au restaurant. | Livreur, restaurant | emporté, pick-up | `PickUpMeal` / `Order::pickUp()` | `MealPickedUp` |
+| **Livraison déclarée** | Le livreur a indiqué dans son application qu'il a remis le repas, ce qui ne suffit pas encore pour que la commande soit livrée. | Livreur | « livré » (côté app livreur) | `CompleteDelivery` | `DeliveryCompleted` |
+| **Commande livrée** 🔴 | Le livreur a remis le repas au client et FoodGalaxy l'a enregistré. | Livreur, opérations, compta | « marquée livrée dans l'app » | `OrderStatus::Delivered` | `OrderDelivered` |
+| **Course** 🔴 | Trajet d'un livreur pour une commande, du restaurant jusqu'au client. | Livreur, opérations | livraison (au sens du trajet), mission | `Delivery` | `Delivery` |
 | **Frais de livraison** | Montant fixe de 2,99 € payé par le client pour chaque commande. | Produit, compta | livraison (au sens du prix), port | `OrderAmounts::deliveryFee` | `DeliveryFee` |
 | **Code promo** | Code saisi par le client qui donne droit à une réduction (ex. PIZZA5). | Marketing, client | coupon, bon, voucher | `PromoCode` | `PromoCode` |
 | **Réduction** | Montant retiré du montant des plats grâce à un code promo, jamais sur les frais de livraison, et payé par FoodGalaxy. | Marketing, compta | remise, promo, discount | `OrderAmounts::discount` | `Discount` |
@@ -46,7 +46,7 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Versement** 🔴 | Virement du lundi à un restaurant : montant des plats des commandes livrées de la semaine − commission. | Compta, restaurant | « payer le restaurant », reversement, paiement | — | `Payout` |
 | **Rémunération de course** | Somme due au livreur pour une course effectuée. | Opérations, livreur | « la course compte », paie | — | `CourierEarning` |
 | **Espace restaurant** | Interface où le restaurant reçoit et accepte ses commandes. | Restaurant, opérations | back-office, dashboard, tablette | `RestaurateurController` (/espace-restaurant) | `RestaurantPortal` |
-| **Application livreur** 🔴 | Application où le livreur voit ses courses et déclare la livraison. | Livreur, opérations | « l'application » | — | `CourierApp` |
+| **Application livreur** 🔴 | Application où le livreur voit ses courses et déclare la livraison. | Livreur, opérations | « l'application » | `CourierController` (/espace-livreur) | `CourierApp` |
 | **Application mobile client** 🔴 | Application du client, réalisée par une autre entreprise, qui passe par l'API FoodGalaxy. | Produit, prestataire externe | « l'application », l'appli | — | `CustomerApp` (canal `mobile`) |
 | **Canal** | Origine d'une commande : site ou application mobile client, avec les mêmes règles dans les deux cas. | Produit | plateforme, support | — | `SalesChannel` (`web`, `mobile`) |
 
@@ -204,7 +204,7 @@ Toutes les règles E1 à E16 sont couvertes par au moins une user story.
 | **R16a** | Le restaurant doit accepter chaque commande. | US1 |
 | **R16b** | Sans réponse du restaurant en 3 minutes, la commande est annulée et le client remboursé. | E13, E14 |
 | **R16c** | Le restaurant ne peut pas refuser : il ne répond pas. | remplace l'hypothèse 3.6 |
-| **R17** | Dès qu'une commande est passée, un livreur disponible lui est attribué. | **contredite par E1** : c'est une cause du samedi soir |
+| **R17** | Dès qu'une commande est passée, un livreur disponible lui est attribué. | **contredite par E1** : c'est une cause du samedi soir. Le code attribue le livreur après l'acceptation. |
 | **R18** | Le livreur indique quand il a livré. | E10 |
 
 Le remboursement lui-même est hors périmètre : on le considère comme fait. Les règles R20 à R24 (samedi soir) sont dans le corrigé de l'atelier 2 : **à recopier ici**, en face de nos E1 à E10.

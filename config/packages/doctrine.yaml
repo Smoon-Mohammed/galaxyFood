@@ -43,6 +43,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Promotion/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Promotion\Domain'
                 alias: Promotion
+            Delivery:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Delivery/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Delivery\Domain'
+                alias: Delivery
             Ordering:
                 type: xml
                 is_bundle: false

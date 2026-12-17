@@ -37,6 +37,7 @@ security:
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/espace-restaurant, roles: ROLE_RESTAURATEUR }
+        - { path: ^/espace-livreur, roles: ROLE_COURIER }
         - { path: ^/mes-commandes, roles: ROLE_CUSTOMER }
         - { path: ^/panier/commander, roles: ROLE_CUSTOMER }
 

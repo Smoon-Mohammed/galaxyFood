@@ -5,6 +5,8 @@ namespace App\Shared\Infrastructure\DataFixtures;
 use App\Catalog\Domain\MenuSection;
 use App\Catalog\Domain\Dish;
 use App\Catalog\Domain\Restaurant;
+use App\Delivery\Domain\Courier;
+use App\Delivery\Domain\Delivery;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Ordering\Domain\Order;
@@ -170,10 +172,25 @@ final class AppFixtures extends Fixture
         $placedAt = new \DateTimeImmutable('-2 days 19:30');
         $order = Order::place($lea, $firstOpen, [[$dishes[1], 2], [$dishes[3], 1]], placedAt: $placedAt);
         $order->accept($placedAt->modify('+1 minute'));
+        $order->pickUp($placedAt->modify('+20 minutes'));
+        $order->deliver($placedAt->modify('+35 minutes'));
         $manager->persist($order);
+
+        $samir = new Courier($this->withPassword(User::courier(Email::fromString('samir@foodgalaxy.test'), 'Samir', 'Diallo')));
+        $samir->goOnDuty($placedAt);
+        $manager->persist($samir);
+        $manager->persist(new Courier($this->withPassword(User::courier(Email::fromString('ines@foodgalaxy.test'), 'Inès', 'Moreau'))));
 
         $manager->persist(new Promotion(PromoCode::fromString('PIZZA5'), Money::fromCents(500)));
 
+        $manager->flush();
+
+        // La course ne connaît que le numéro de la commande : il faut l'avoir enregistrée avant.
+        $delivery = Delivery::request((int) $order->getId(), $placedAt->modify('+1 minute'));
+        $delivery->assignTo($samir, $placedAt->modify('+1 minute'));
+        $delivery->pickUpMeal($samir);
+        $delivery->complete($samir, $placedAt->modify('+35 minutes'));
+        $manager->persist($delivery);
         $manager->flush();
     }
 

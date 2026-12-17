@@ -1,0 +1,20 @@
+{# Suivi de la livraison. N'est inclus que pour une commande acceptée (E2). #}
+{% set courier = (delivery_of(order.id)).courier ?? null %}
+{% if order.isDelivered %}
+    <div class="notice ok">Commande livrée{% if order.deliveredAt %} à {{ order.deliveredAt|date('H:i', 'Europe/Paris') }}{% endif %}.</div>
+{% else %}
+    <div data-refresh="15"></div>
+    <div class="notice info">
+        {% if forRestaurant ?? false %}
+            {% if order.isPickedUp %}
+                Repas récupéré par {{ courier.fullName }}. Votre travail est terminé.
+            {% else %}
+                À préparer. {{ courier ? courier.fullName ~ ' vient chercher le repas.' : "Nous cherchons un livreur." }}
+            {% endif %}
+        {% elseif order.isPickedUp %}
+            Votre livreur arrive : {{ courier.firstName }} a récupéré votre repas.
+        {% else %}
+            Le restaurant prépare votre commande. {{ courier ? courier.firstName ~ ' ira la chercher.' : "Nous cherchons un livreur." }}
+        {% endif %}
+    </div>
+{% endif %}

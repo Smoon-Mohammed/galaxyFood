@@ -30,6 +30,11 @@ final class DoctrineOrderRepository extends ServiceEntityRepository implements O
         $this->getEntityManager()->flush();
     }
 
+    public function ofId(int $orderId): ?Order
+    {
+        return $this->find($orderId);
+    }
+
     public function lock(int $orderId): Order
     {
         return $this->find($orderId, LockMode::PESSIMISTIC_WRITE) ?? throw new \DomainException("Cette commande n'existe pas.");

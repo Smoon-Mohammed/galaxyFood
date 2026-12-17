@@ -7,6 +7,8 @@ enum OrderStatus: string
 {
     case Placed = 'passee';
     case Accepted = 'acceptee';
+    case PickedUp = 'recuperee';
+    case Delivered = 'livree';
     case Cancelled = 'annulee';
 
     public function label(): string
@@ -14,6 +16,8 @@ enum OrderStatus: string
         return match ($this) {
             self::Placed => 'en attente du restaurant',
             self::Accepted => 'acceptée',
+            self::PickedUp => 'repas récupéré',
+            self::Delivered => 'livrée',
             self::Cancelled => 'annulée',
         };
     }

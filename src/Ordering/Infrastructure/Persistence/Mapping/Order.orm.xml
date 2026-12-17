@@ -16,6 +16,8 @@
         <field name="promoCode" type="promo_code" length="20" nullable="true"/>
         <field name="status" type="string" length="20" enum-type="App\Ordering\Domain\OrderStatus"/>
         <field name="acceptedAt" type="datetime_immutable" nullable="true"/>
+        <field name="pickedUpAt" type="datetime_immutable" nullable="true"/>
+        <field name="deliveredAt" type="datetime_immutable" nullable="true"/>
         <field name="cancelledAt" type="datetime_immutable" nullable="true"/>
         <field name="cancellationCause" type="string" length="20" nullable="true" enum-type="App\Ordering\Domain\CancellationCause"/>
         <field name="refundedAmount" type="money"/>

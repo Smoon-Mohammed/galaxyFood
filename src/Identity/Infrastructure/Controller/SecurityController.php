@@ -34,6 +34,7 @@ final class SecurityController extends AbstractController
             !$user instanceof User => $this->redirectToRoute('app_login'),
             $this->isGranted(User::ROLE_OPERATIONS) => $this->redirectToRoute('admin_restaurants'),
             $user->isRestaurateur() => $this->redirectToRoute('restaurateur_dashboard'),
+            $user->isCourier() => $this->redirectToRoute('courier_dashboard'),
             !$carts->get()->isEmpty() => $this->redirectToRoute('app_cart'),
             default => $this->redirectToRoute('app_home'),
         };

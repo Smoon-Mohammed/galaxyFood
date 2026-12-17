@@ -7,7 +7,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Compte de la plateforme : client, restaurateur ou responsable des opérations.
+ * Compte de la plateforme : client, restaurateur, livreur ou responsable des opérations.
  *
  * Classe du domaine : aucune annotation Doctrine ici, le mapping est dans
  * Identity/Infrastructure/Persistence/Mapping/User.orm.xml.
@@ -18,6 +18,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     public const ROLE_CUSTOMER = 'ROLE_CUSTOMER';
     public const ROLE_RESTAURATEUR = 'ROLE_RESTAURATEUR';
+    public const ROLE_COURIER = 'ROLE_COURIER';
     public const ROLE_OPERATIONS = 'ROLE_ADMIN';
 
     private ?int $id = null;
@@ -51,6 +52,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public static function restaurateur(Email $email, string $firstName, string $lastName): self
     {
         return new self(self::ROLE_RESTAURATEUR, $email, $firstName, $lastName);
+    }
+
+    public static function courier(Email $email, string $firstName, string $lastName): self
+    {
+        return new self(self::ROLE_COURIER, $email, $firstName, $lastName);
     }
 
     public static function operations(Email $email, string $firstName, string $lastName): self
@@ -87,6 +93,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function isRestaurateur(): bool
     {
         return \in_array(self::ROLE_RESTAURATEUR, $this->roles, true);
+    }
+
+    public function isCourier(): bool
+    {
+        return \in_array(self::ROLE_COURIER, $this->roles, true);
     }
 
     public function getPassword(): string

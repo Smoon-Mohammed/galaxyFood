@@ -10,6 +10,8 @@ interface OrderRepository
 {
     public function save(Order $order): void;
 
+    public function ofId(int $orderId): ?Order;
+
     /**
      * Relit la commande et la réserve jusqu'à la fin de la transaction : si deux actions arrivent au même instant,
      * la seconde voit le résultat de la première et la commande peut la refuser.

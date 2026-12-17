@@ -15,6 +15,31 @@ final class OrderActionRefused extends \DomainException
         return new self('Cette commande est déjà acceptée.');
     }
 
+    public static function cancelled(): self
+    {
+        return new self('Cette commande est annulée : elle ne peut plus être livrée.');
+    }
+
+    public static function notAcceptedYet(): self
+    {
+        return new self("Le restaurant n'a pas encore accepté cette commande.");
+    }
+
+    public static function alreadyPickedUp(): self
+    {
+        return new self('Le repas de cette commande a déjà été récupéré.');
+    }
+
+    public static function notPickedUpYet(): self
+    {
+        return new self("Le repas de cette commande n'a pas encore été récupéré.");
+    }
+
+    public static function alreadyDelivered(): self
+    {
+        return new self('Cette commande est déjà livrée.');
+    }
+
     public static function notExpiredYet(): self
     {
         return new self('Le restaurant a encore le temps de répondre.');

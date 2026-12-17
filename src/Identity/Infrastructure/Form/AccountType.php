@@ -12,7 +12,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Formulaire de compte : inscription d'un client, et création d'un restaurateur depuis l'admin.
+ * Formulaire de compte : inscription d'un client, et création d'un restaurateur ou d'un livreur depuis l'admin.
  * Il remplit un AccountData (couche Application), pas l'entité User.
  */
 final class AccountType extends AbstractType

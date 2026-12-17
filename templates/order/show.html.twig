@@ -29,6 +29,8 @@
                 Montant remboursé : {{ order.refundedAmount|money }}.{% if order.promoCode %} Le code {{ order.promoCode }} vous a été rendu.{% endif %}
             {% endif %}
         </div>
+    {% else %}
+        {% include 'order/_delivery.html.twig' %}
     {% endif %}
 
     <div class="card">

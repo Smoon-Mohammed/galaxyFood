@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Livreurs{% endblock %}
+
+{% block body %}
+    <h1>Livreurs</h1>
+    <p class="lead">Une commande acceptée est attribuée au livreur disponible qui attend depuis le plus longtemps.</p>
+    <div class="card">
+        {% if couriers is empty %}
+            <p class="muted">Aucun livreur pour le moment.</p>
+        {% else %}
+            <table class="stack">
+                <thead><tr><th>Livreur</th><th>Email</th><th>État</th></tr></thead>
+                <tbody>
+                    {% for courier in couriers %}
+                        <tr>
+                            <td class="main"><strong>{{ courier.fullName }}</strong></td>
+                            <td data-label="Email">{{ courier.account.email }}</td>
+                            <td data-label="État"><span class="pill {{ {disponible: 'ok', en_course: 'warn', hors_service: 'ko'}[courier.status.value] }}">{{ courier.status.label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+    <div class="card">
+        <h2>Recruter un livreur</h2>
+        <p class="muted">Créez son compte personnel, puis envoyez-lui ses accès.</p>
+        <div style="max-width:480px">
+            {{ form_start(form, {attr: {class: 'form'}}) }}
+                {{ form_errors(form) }}
+                {{ form_widget(form) }}
+                <button class="btn" type="submit">Créer le compte livreur</button>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

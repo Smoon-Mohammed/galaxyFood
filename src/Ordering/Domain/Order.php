@@ -50,6 +50,10 @@ class Order
 
     private ?\DateTimeImmutable $acceptedAt = null;
 
+    private ?\DateTimeImmutable $pickedUpAt = null;
+
+    private ?\DateTimeImmutable $deliveredAt = null;
+
     private ?\DateTimeImmutable $cancelledAt = null;
 
     private ?CancellationCause $cancellationCause = null;
@@ -125,16 +129,46 @@ class Order
     /** Le restaurant s'engage à préparer la commande, s'il répond à temps (R16a, R16b). */
     public function accept(\DateTimeImmutable $now): void
     {
-        if (OrderStatus::Accepted === $this->status) {
-            throw OrderActionRefused::alreadyAccepted();
-        }
         // Le délai compte même si l'annulation automatique n'est pas encore passée.
-        if (OrderStatus::Placed !== $this->status || $this->isExpired($now)) {
+        if ($this->isCancelled() || $this->isExpired($now)) {
             throw OrderActionRefused::tooLateToAccept();
+        }
+        if (!$this->isAwaitingAcceptance()) {
+            throw OrderActionRefused::alreadyAccepted();
         }
 
         $this->status = OrderStatus::Accepted;
         $this->acceptedAt = $now;
+        $this->record(new OrderAccepted((int) $this->id));
+    }
+
+    /** Le livreur a pris le repas au restaurant. À partir de là, la commande n'est plus annulée toute seule (E9). */
+    public function pickUp(\DateTimeImmutable $now): void
+    {
+        match ($this->status) {
+            OrderStatus::Accepted => null,
+            OrderStatus::Placed => throw OrderActionRefused::notAcceptedYet(),
+            OrderStatus::PickedUp => throw OrderActionRefused::alreadyPickedUp(),
+            OrderStatus::Delivered => throw OrderActionRefused::alreadyDelivered(),
+            OrderStatus::Cancelled => throw OrderActionRefused::cancelled(),
+        };
+
+        $this->status = OrderStatus::PickedUp;
+        $this->pickedUpAt = $now;
+    }
+
+    /** Une commande n'est livrée que si son repas a été récupéré (E10), donc jamais si elle est annulée (E3). */
+    public function deliver(\DateTimeImmutable $now): void
+    {
+        match ($this->status) {
+            OrderStatus::PickedUp => null,
+            OrderStatus::Placed, OrderStatus::Accepted => throw OrderActionRefused::notPickedUpYet(),
+            OrderStatus::Delivered => throw OrderActionRefused::alreadyDelivered(),
+            OrderStatus::Cancelled => throw OrderActionRefused::cancelled(),
+        };
+
+        $this->status = OrderStatus::Delivered;
+        $this->deliveredAt = $now;
     }
 
     /** Sans réponse du restaurant, la commande est annulée et le client remboursé de tout (R16b). */
@@ -183,6 +217,16 @@ class Order
         return OrderStatus::Cancelled === $this->status;
     }
 
+    public function isPickedUp(): bool
+    {
+        return OrderStatus::PickedUp === $this->status;
+    }
+
+    public function isDelivered(): bool
+    {
+        return OrderStatus::Delivered === $this->status;
+    }
+
     public function getStatus(): OrderStatus
     {
         return $this->status;
@@ -191,6 +235,16 @@ class Order
     public function getAcceptedAt(): ?\DateTimeImmutable
     {
         return $this->acceptedAt;
+    }
+
+    public function getPickedUpAt(): ?\DateTimeImmutable
+    {
+        return $this->pickedUpAt;
+    }
+
+    public function getDeliveredAt(): ?\DateTimeImmutable
+    {
+        return $this->deliveredAt;
     }
 
     public function getCancelledAt(): ?\DateTimeImmutable

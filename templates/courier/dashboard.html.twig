@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ma course{% endblock %}
+
+{% macro action(route, delivery, label) %}
+    <form method="post" action="{{ path(route, {id: delivery.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('courier') }}">
+        <button class="btn wide" type="submit">{{ label }}</button>
+    </form>
+{% endmacro %}
+
+{% block body %}
+    {% if courier.isOnDuty %}<div data-refresh="15"></div>{% endif %}
+    <h1>Bonjour {{ courier.firstName }}</h1>
+
+    {% if stopped %}
+        <div class="notice danger" role="alert">Course arrêtée : la commande #{{ stopped.orderId }} a été annulée à {{ stopped.endedAt|date('H:i', 'Europe/Paris') }}. N'allez pas au restaurant.</div>
+    {% endif %}
+
+    {% if current %}
+        <section class="card to-accept urgent" aria-live="polite">
+            <div class="spread"><h2>Commande #{{ order.id }}</h2><span class="pill warn">{{ current.status.label }}</span></div>
+            <p><strong>{{ order.restaurant.name }}</strong><br>{{ order.restaurant.address }}</p>
+            <p>Pour {{ order.customer.fullName }}</p>
+            <ul>{% for line in order.lines %}<li>{{ line.quantity }} × {{ line.dishName }}</li>{% endfor %}</ul>
+            {% if current.isMealPickedUp %}
+                {{ _self.action('courier_complete', current, "J'ai livré le client") }}
+            {% else %}
+                {{ _self.action('courier_pick_up', current, "J'ai récupéré le repas") }}
+            {% endif %}
+        </section>
+    {% else %}
+        <div class="card spread">
+            <div>
+                {% if courier.isOnDuty %}
+                    <span class="pill ok">Disponible</span> Votre prochaine course s'affichera ici.
+                {% else %}
+                    <span class="pill ko">Hors service</span> Prenez votre service pour recevoir des courses.
+                {% endif %}
+            </div>
+            <form method="post" action="{{ path('courier_toggle_duty') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('courier') }}">
+                <button class="btn {{ courier.isOnDuty ? 'danger' }}" type="submit">{{ courier.isOnDuty ? 'Quitter le service' : 'Prendre mon service' }}</button>
+            </form>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <h2>Mes courses passées</h2>
+        {% if past is empty %}
+            <p class="muted">Aucune course pour le moment.</p>
+        {% else %}
+            <table class="stack">
+                <thead><tr><th>Commande</th><th>Fin de la course</th><th>État</th></tr></thead>
+                <tbody>
+                    {% for delivery in past %}
+                        <tr>
+                            <td class="main"><strong>#{{ delivery.orderId }}</strong></td>
+                            <td data-label="Fin de la course">{{ delivery.endedAt|date('d/m/Y H:i', 'Europe/Paris') }}</td>
+                            <td data-label="État"><span class="pill {{ delivery.isStopped ? 'ko' : 'ok' }}">{{ delivery.status.label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

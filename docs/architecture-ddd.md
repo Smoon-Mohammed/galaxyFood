@@ -12,9 +12,10 @@ Ils viennent de la partie 4 de l'atelier 2 : on a regroupé les mots et les règ
 
 | Contexte | Ce qu'il gère | Qui l'utilise |
 |---|---|---|
-| `Identity` | Les comptes : client, restaurateur, opérations. Inscription, connexion. | Tout le monde |
+| `Identity` | Les comptes : client, restaurateur, livreur, opérations. Inscription, connexion. | Tout le monde |
 | `Catalog` | Les restaurants, leur ouverture, leur carte (plats, prix, rubriques). | Restaurateur, opérations, client (lecture) |
 | `Ordering` | Le panier et la commande. | Client, restaurateur et opérations (lecture) |
+| `Delivery` | Les livreurs et leurs courses. | Livreur, opérations |
 | `Promotion` | Les codes promo et qui les a déjà utilisés. | Marketing, client |
 | `Shared` | Ce qui sert à tous : les montants en centimes (`Money`), les données de démo. | Tous les contextes |
 
@@ -60,10 +61,10 @@ src/
 │       └── Twig/                  CuisineExtension (pictogramme et teinte par type de cuisine)
 ├── Ordering/                      panier et commande
 │   ├── Domain/                    Cart, Order, OrderLine, CartRepository, OrderRepository,
-│   │                              OrderAmounts, OrderStatus, CancellationCause, OrderCancelled (événement),
+│   │                              OrderAmounts, OrderStatus, CancellationCause, OrderAccepted et OrderCancelled (événements),
 │   │                              OrderActionRefused, OrderRefused, CartBelongsToAnotherRestaurant, DishCannotBeOrdered
 │   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ApplyPromoCode, RemovePromoCode, ViewCart, CartView, PlaceOrder,
-│   │                              AcceptOrder, ExpireUnansweredOrders
+│   │                              AcceptOrder, ExpireUnansweredOrders, RecordMealPickedUp, RecordDelivery
 │   └── Infrastructure/
 │       ├── Controller/            CartController, CustomerOrderController, RestaurateurOrderController, AdminOrderController
 │       ├── Persistence/           DoctrineOrderRepository + Mapping/Order.orm.xml, OrderLine.orm.xml
@@ -71,6 +72,16 @@ src/
 │       ├── Event/                 ExpireOrdersBeforeShowingThem
 │       ├── Session/               SessionCartRepository
 │       └── Twig/                  CartExtension (le compteur du panier)
+├── Delivery/                      livreurs et courses
+│   ├── Domain/                    Courier, CourierStatus, Delivery (la course), DeliveryStatus, DeliveryRefused,
+│   │                              CourierRepository, DeliveryRepository
+│   ├── Application/               RequestDelivery, AssignCourier, AssignWaitingDeliveries, PickUpMeal, CompleteDelivery,
+│   │                              StopDelivery, ToggleDuty, CreateCourierAccount
+│   └── Infrastructure/
+│       ├── Controller/            CourierController (espace livreur), AdminCourierController
+│       ├── Event/                 WhenOrderAccepted, WhenOrderCancelled
+│       ├── Persistence/           DoctrineCourierRepository, DoctrineDeliveryRepository + Mapping/*.orm.xml
+│       └── Twig/                  DeliveryExtension (la course d'une commande)
 ├── Promotion/                     codes promo
 │   ├── Domain/                    PromoCode, Promotion, PromoCodeUse, PromoCodeRefused, PromotionRepository, PromoCodeUseRepository
 │   ├── Application/               LaunchPromotion, GivePromoCodeBack
@@ -111,6 +122,8 @@ Un **port** est une interface déclarée par le domaine ou l'application : « j'
 | `Catalog\Domain\DishRepository` | `DoctrineDishRepository` |
 | `Ordering\Domain\OrderRepository` | `DoctrineOrderRepository` |
 | `Ordering\Domain\CartRepository` | `SessionCartRepository` |
+| `Delivery\Domain\CourierRepository` | `DoctrineCourierRepository` |
+| `Delivery\Domain\DeliveryRepository` | `DoctrineDeliveryRepository` |
 | `Promotion\Domain\PromotionRepository` | `DoctrinePromotionRepository` |
 | `Promotion\Domain\PromoCodeUseRepository` | `DoctrinePromoCodeUseRepository` |
 | `Shared\Application\Transaction` | `DoctrineTransaction` |
@@ -161,7 +174,7 @@ Parce qu'on travaille sur une fonctionnalité, pas sur une couche. Pour modifier
 Le domaine dit *ce qui est permis* (« pas de commande sous le minimum »). L'application dit *dans quel ordre on fait les choses* (« lire le panier, créer la commande, l'enregistrer, vider le panier »).
 
 **Où est la règle « une commande ne se modifie plus » ?**
-Dans `Order` : il n'a aucun setter, son constructeur est privé, et la seule façon de le créer est `Order::place()`. Son contenu ne change plus ; seul son statut avance, par `accept()` ou `expire()`, qui vérifient les règles.
+Dans `Order` : il n'a aucun setter, son constructeur est privé, et la seule façon de le créer est `Order::place()`. Son contenu ne change plus ; seul son statut avance, par `accept()`, `expire()`, `pickUp()` ou `deliver()`, qui vérifient les règles.
 
 **Pourquoi des interfaces pour les repositories ?**
 Pour que le domaine et l'application ne dépendent pas de Doctrine. On le voit dans les tests : `RegisterCustomerTest` tourne avec un faux dépôt en mémoire.
