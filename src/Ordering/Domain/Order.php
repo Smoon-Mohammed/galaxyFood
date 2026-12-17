@@ -58,6 +58,9 @@ class Order
 
     private ?CancellationCause $cancellationCause = null;
 
+    /** Le motif choisi par le client, s'il a annulé lui-même. */
+    private ?CancellationReason $cancellationReason = null;
+
     /** Le remboursement est considéré comme fait : on garde son montant (décision officielle). */
     private Money $refundedAmount;
 
@@ -130,6 +133,9 @@ class Order
     public function accept(\DateTimeImmutable $now): void
     {
         // Le délai compte même si l'annulation automatique n'est pas encore passée.
+        if (CancellationCause::ByCustomer === $this->cancellationCause) {
+            throw OrderActionRefused::cancelledByCustomer();
+        }
         if ($this->isCancelled() || $this->isExpired($now)) {
             throw OrderActionRefused::tooLateToAccept();
         }
@@ -181,6 +187,52 @@ class Order
         $this->cancel(CancellationCause::Expired, $this->getAmounts()->amountPaid(), $now);
     }
 
+    /**
+     * Le client annule, tant que le livreur n'a pas récupéré le repas (mois 7).
+     *
+     * @param Money $announcedRefund le remboursement affiché au client : si le restaurant vient d'accepter,
+     *                               il n'est plus le même, et le client doit confirmer à nouveau
+     *
+     * @throws OrderActionRefused
+     */
+    public function cancelByCustomer(CancellationReason $reason, Money $announcedRefund, \DateTimeImmutable $now): void
+    {
+        if ($this->isCancelled()) {
+            throw OrderActionRefused::alreadyCancelled();
+        }
+        $refund = $this->getRefundIfCancelled() ?? throw OrderActionRefused::tooLateToCancel();
+        if (!$refund->equals($announcedRefund)) {
+            throw OrderActionRefused::refundHasChanged();
+        }
+
+        $this->cancellationReason = $reason;
+        $this->cancel(CancellationCause::ByCustomer, $refund, $now);
+    }
+
+    /**
+     * Ce que le client récupère s'il annule maintenant : tout avant l'acceptation, les frais de livraison après.
+     * Null s'il ne peut plus annuler.
+     */
+    public function getRefundIfCancelled(): ?Money
+    {
+        return match ($this->status) {
+            OrderStatus::Placed => $this->getAmounts()->amountPaid(),
+            OrderStatus::Accepted => $this->deliveryFee,
+            default => null,
+        };
+    }
+
+    /** Le restaurant est payé pour une commande livrée, ou annulée par le client après son acceptation (mois 7). */
+    public function isDueToRestaurant(): bool
+    {
+        return $this->isDelivered() || ($this->isCancelled() && $this->wasAccepted());
+    }
+
+    public function wasAccepted(): bool
+    {
+        return null !== $this->acceptedAt;
+    }
+
     /** Le seul endroit où une commande devient annulée. */
     private function cancel(CancellationCause $cause, Money $refund, \DateTimeImmutable $now): void
     {
@@ -188,7 +240,7 @@ class Order
         $this->cancelledAt = $now;
         $this->cancellationCause = $cause;
         $this->refundedAmount = $refund;
-        $this->record(new OrderCancelled((int) $this->id, $cause));
+        $this->record(new OrderCancelled((int) $this->id, $cause, $this->wasAccepted()));
     }
 
     /** Une commande passée à cet instant ou avant n'a plus le temps d'être acceptée. */
@@ -215,6 +267,11 @@ class Order
     public function isCancelled(): bool
     {
         return OrderStatus::Cancelled === $this->status;
+    }
+
+    public function isAccepted(): bool
+    {
+        return OrderStatus::Accepted === $this->status;
     }
 
     public function isPickedUp(): bool
@@ -255,6 +312,11 @@ class Order
     public function getCancellationCause(): ?CancellationCause
     {
         return $this->cancellationCause;
+    }
+
+    public function getCancellationReason(): ?CancellationReason
+    {
+        return $this->cancellationReason;
     }
 
     public function getRefundedAmount(): Money

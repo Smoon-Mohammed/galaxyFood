@@ -22,11 +22,11 @@
         </div>
     {% elseif order.isCancelled %}
         <div class="notice danger">
-            Commande annulée à {{ order.cancelledAt|date('H:i', 'Europe/Paris') }} : {{ order.cancellationCause.label }}.
+            Commande annulée à {{ order.cancelledAt|date('H:i', 'Europe/Paris') }} : {{ order.cancellationCause.label }}{% if order.cancellationReason %} ({{ order.cancellationReason.label|lower }}){% endif %}.
             {% if forRestaurant ?? false %}
-                Ne la préparez pas.
+                {{ order.isDueToRestaurant ? 'Arrêtez la préparation. Elle vous est payée normalement.' : 'Ne la préparez pas.' }}
             {% else %}
-                Montant remboursé : {{ order.refundedAmount|money }}.{% if order.promoCode %} Le code {{ order.promoCode }} vous a été rendu.{% endif %}
+                Montant remboursé : {{ order.refundedAmount|money }}.{% if order.promoCode and not order.wasAccepted %} Le code {{ order.promoCode }} vous a été rendu.{% endif %}
             {% endif %}
         </div>
     {% else %}
@@ -60,4 +60,8 @@
         </table>
         <p class="muted">Les prix sont ceux du jour de la commande : ils ne changent pas si la carte change.</p>
     </div>
+
+    {% if cancellationReasons is defined and order.refundIfCancelled %}
+        {% include 'order/_cancel_form.html.twig' %}
+    {% endif %}
 {% endblock %}

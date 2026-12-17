@@ -15,6 +15,7 @@ use App\Identity\Domain\User;
 use App\Ordering\Domain\OrderActionRefused;
 use App\Ordering\Domain\OrderRepository;
 use App\Shared\Infrastructure\Routing\EntityId;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,12 +30,13 @@ final class CourierController extends AbstractController
     }
 
     #[Route('', name: 'courier_dashboard', methods: ['GET'])]
-    public function dashboard(DeliveryRepository $deliveries, OrderRepository $orders, AssignWaitingDeliveries $assignWaitingDeliveries): Response
+    public function dashboard(DeliveryRepository $deliveries, OrderRepository $orders, AssignWaitingDeliveries $assignWaitingDeliveries, ClockInterface $clock): Response
     {
         $courier = $this->currentCourier();
         // Un livreur vient peut-être de se libérer : les courses en attente sont attribuées avant l'affichage.
         $assignWaitingDeliveries();
 
+        $since = $clock->now()->modify('-30 minutes');
         $mine = $deliveries->ofCourier($courier);
         $latest = $mine[0] ?? null;
         $current = $latest?->isInProgress() ? $latest : null;
@@ -43,8 +45,8 @@ final class CourierController extends AbstractController
             'courier' => $courier,
             'current' => $current,
             'order' => $current ? $orders->ofId($current->getOrderId()) : null,
-            // Le livreur est prévenu jusqu'à sa course suivante (E4).
-            'stopped' => $latest?->isStopped() ? $latest : null,
+            // Même si une autre course lui est déjà attribuée, le livreur est prévenu pendant 30 minutes (E4).
+            'stopped' => array_filter($mine, fn (Delivery $d) => $d->isStopped() && $d->getEndedAt() > $since),
             'past' => array_filter($mine, fn (Delivery $d) => !$d->isInProgress()),
         ]);
     }

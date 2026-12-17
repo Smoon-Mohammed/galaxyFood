@@ -1,0 +1,23 @@
+{# Annuler sa commande. Le client voit ce qui lui sera remboursé avant de confirmer. #}
+<details class="card cancel">
+    <summary>Annuler ma commande</summary>
+    <p>
+        {% if order.isAccepted %}
+            Le restaurant a déjà accepté votre commande et sera payé. Vous serez remboursé des frais de livraison seulement :
+            <strong>{{ order.refundIfCancelled|money }}</strong>.{% if order.promoCode %} Le code {{ order.promoCode }} ne vous sera pas rendu.{% endif %}
+        {% else %}
+            Vous serez remboursé en totalité : <strong>{{ order.refundIfCancelled|money }}</strong>.{% if order.promoCode %} Vous pourrez réutiliser le code {{ order.promoCode }}.{% endif %}
+        {% endif %}
+    </p>
+    <form method="post" action="{{ path('customer_order_cancel', {id: order.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('order') }}">
+        <input type="hidden" name="refund" value="{{ order.refundIfCancelled.cents }}">
+        <fieldset>
+            <legend>Pourquoi annulez-vous ?</legend>
+            {% for reason in cancellationReasons %}
+                <label><input type="radio" name="reason" value="{{ reason.value }}" required> {{ reason.label }}</label>
+            {% endfor %}
+        </fieldset>
+        <button class="btn danger" type="submit">Confirmer l'annulation</button>
+    </form>
+</details>

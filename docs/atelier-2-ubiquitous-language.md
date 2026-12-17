@@ -27,7 +27,8 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Accepter la commande** 🔴 | Action du restaurant qui s'engage à préparer la commande, dans un délai de 3 minutes. | Restaurant, opérations | « valider » (la commande), confirmer | `AcceptOrder` / `Order::accept()` | `AcceptOrder` / `OrderAccepted` |
 | **Délai d'acceptation** | Les 3 minutes dont dispose le restaurant pour accepter une commande. | Opérations, restaurant | timeout, délai de validation | `Order::getAcceptanceDeadline()` | `AcceptanceDeadline` |
 | **Commande expirée** | Commande non acceptée par le restaurant dans le délai d'acceptation. | Opérations, système | « annulée au bout de 3 min », timeout | `CancellationCause::Expired` | `OrderExpired` |
-| **Commande annulée** 🔴 | Commande définitivement arrêtée **avant** que le livreur ait récupéré le repas, qui ne sera ni livrée ni versée au restaurant. | Tous (avec des sens différents, voir 1.2) | « annulée » pour dire expirée, refusée ou non comptée | `OrderCancelled` + `CancellationCause` | `OrderCancelled` (avec un motif `CancellationReason`) |
+| **Commande annulée** 🔴 | Commande définitivement arrêtée **avant** que le livreur ait récupéré le repas, qui ne sera pas livrée. Elle n'est versée au restaurant que s'il l'avait déjà acceptée (mois 7). | Tous (avec des sens différents, voir 1.2) | « annulée » pour dire expirée, refusée ou non comptée | `OrderCancelled` + `CancellationCause` + `CancellationReason` | `OrderCancelled` (avec un motif `CancellationReason`) |
+| **Motif d'annulation** | Raison choisie par le client quand il annule : attente trop longue, erreur dans sa commande, ou autre raison. | Client, support | cause, excuse | `CancellationReason` | `CancellationReason` |
 | **Livreur attribué** | Un livreur disponible est associé à une commande acceptée. | Opérations, livreur | assigné, dispatché | `Delivery::assignTo()` | `CourierAssigned` |
 | **Repas récupéré** | Le livreur a pris le repas au restaurant. | Livreur, restaurant | emporté, pick-up | `PickUpMeal` / `Order::pickUp()` | `MealPickedUp` |
 | **Livraison déclarée** | Le livreur a indiqué dans son application qu'il a remis le repas, ce qui ne suffit pas encore pour que la commande soit livrée. | Livreur | « livré » (côté app livreur) | `CompleteDelivery` | `DeliveryCompleted` |
@@ -45,6 +46,8 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Remboursement** | Restitution au client du montant payé. | Support, paiement | annulation du paiement, avoir | — | `Refund` / `CustomerRefunded` |
 | **Versement** 🔴 | Virement du lundi à un restaurant : montant des plats des commandes livrées de la semaine − commission. | Compta, restaurant | « payer le restaurant », reversement, paiement | — | `Payout` |
 | **Rémunération de course** | Somme due au livreur pour une course effectuée. | Opérations, livreur | « la course compte », paie | — | `CourierEarning` |
+| **Dédommagement du livreur** | 2 € versés au livreur déjà attribué quand le client annule. | Opérations, livreur | rémunération, prime | `Delivery::courierCompensation` | `CourierCompensation` |
+| **Réclamation** | Plainte du client après la livraison, par exemple un repas froid. Ce n'est pas une annulation. | Support | annulation, remboursement | — | `Complaint` |
 | **Espace restaurant** | Interface où le restaurant reçoit et accepte ses commandes. | Restaurant, opérations | back-office, dashboard, tablette | `RestaurateurController` (/espace-restaurant) | `RestaurantPortal` |
 | **Application livreur** 🔴 | Application où le livreur voit ses courses et déclare la livraison. | Livreur, opérations | « l'application » | `CourierController` (/espace-livreur) | `CourierApp` |
 | **Application mobile client** 🔴 | Application du client, réalisée par une autre entreprise, qui passe par l'API FoodGalaxy. | Produit, prestataire externe | « l'application », l'appli | API `/api/v1` (`ApiOrderController`) | `CustomerApp` (canal `mobile`) |
@@ -135,12 +138,12 @@ Commande passée → Livreur attribué (trop tôt !) → [restaurant cuisine san
 | **E4** | Si la commande est annulée, le livreur attribué est prévenu immédiatement et sa course est arrêtée. | Samedi M3 | 🟥6 |
 | **E5** | Si la commande est annulée, le restaurant est prévenu dans son espace restaurant. | Samedi M2 | 🟥3 |
 | **E6** | Si la commande est annulée, le client est prévenu. | Samedi M4 | 🟥11 |
-| **E7** | Si la commande est annulée, le code promo utilisé est rendu au client. | Mois 2 + samedi M1 | 🟥2 |
+| **E7** | Si la commande est annulée, le code promo utilisé est rendu au client. *Précisé au mois 7 : seulement si le restaurant n'avait pas encore accepté.* | Mois 2 + samedi M1 | 🟥2 |
 | **E8** | Si 2 minutes passent sans acceptation, le restaurant reçoit une alerte. | Mois 4 + samedi M2 | 🟥3, 🟥4 |
 | **E9** | Si le repas a été récupéré, la commande ne peut plus expirer ni être annulée automatiquement. | Samedi (scénario) | 🟥1 |
 | **E10** | Si le livreur déclare une livraison, elle n'est enregistrée que si la commande est au statut « repas récupéré ». | Mois 5 + samedi M3 | 🟥7 |
 | **E11** | Si la commande est livrée, son montant des plats moins la commission entre dans le versement du lundi. | Note compta | 🟥5 |
-| **E12** | Si la commande est annulée, elle n'entre pas dans le versement. | Note compta | 🟥5 |
+| **E12** | Si la commande est annulée, elle n'entre pas dans le versement. *Précisé au mois 7 : sauf si le client l'annule après l'acceptation.* | Note compta | 🟥5 |
 | **E13** | Si le restaurant n'a pas accepté dans les 3 minutes, la commande expire. | Mois 4 | (règle existante, reformulée) |
 | **E14** | Si la commande expire, le client est remboursé du montant payé. | Mois 4 | (règle existante) |
 | **E15** | Si un code promo est appliqué, la réduction porte sur le montant des plats, jamais sur les frais de livraison. | Mois 2 | (règle existante) |

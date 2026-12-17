@@ -13,6 +13,7 @@ use App\Catalog\Infrastructure\Security\CurrentRestaurant;
 use App\Ordering\Domain\Order;
 use App\Ordering\Domain\OrderRepository;
 use App\Shared\Infrastructure\Routing\EntityId;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,16 +31,19 @@ final class RestaurateurController extends AbstractController
     }
 
     #[Route('', name: 'restaurateur_dashboard', methods: ['GET'])]
-    public function dashboard(OrderRepository $orders): Response
+    public function dashboard(OrderRepository $orders, ClockInterface $clock): Response
     {
         $restaurant = $this->currentRestaurant->get();
         $received = $orders->forRestaurant($restaurant);
+        $since = $clock->now()->modify('-30 minutes');
         $answered = array_filter($received, fn (Order $o) => !$o->isAwaitingAcceptance());
 
         return $this->render('restaurateur/dashboard.html.twig', [
             'restaurant' => $restaurant,
             // La plus ancienne d'abord : c'est elle qui expire en premier.
             'ordersToAccept' => array_reverse(array_filter($received, fn (Order $o) => $o->isAwaitingAcceptance())),
+            // Le restaurant est prévenu pendant 30 minutes de toute annulation (E5, mois 7).
+            'justCancelled' => array_filter($received, fn (Order $o) => $o->getCancelledAt() > $since),
             'latestOrders' => \array_slice($answered, 0, 5),
         ]);
     }

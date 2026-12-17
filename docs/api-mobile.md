@@ -26,6 +26,7 @@ Pour l'équipe qui développe l'application mobile. Version 1.
 | POST | `/commandes` | oui | Passer commande (201). |
 | GET | `/commandes` | oui | Les commandes du client, la plus récente d'abord. |
 | GET | `/commandes/{id}` | oui | Suivre une commande. |
+| POST | `/commandes/{id}/annuler` | oui | Annuler une commande. |
 
 ## Se connecter
 
@@ -87,6 +88,22 @@ Réponse de `/panier/calculer` :
 
 Interrogez `GET /commandes/{id}` toutes les 10 à 15 secondes tant que la commande est en cours.
 
+## Annuler une commande
+
+`refundIfCancelled`, dans la commande, est ce que le client récupère s'il annule maintenant, en centimes. Il vaut `null` si l'annulation n'est plus possible. Montrez ce montant au client avant qu'il confirme, puis renvoyez-le :
+
+```json
+{ "reason": "attente_trop_longue", "expectedRefund": 2099 }
+```
+
+| `reason` | Texte à montrer |
+|---|---|
+| `attente_trop_longue` | Attente trop longue |
+| `erreur_commande` | Erreur dans ma commande |
+| `autre_raison` | Autre raison |
+
+La réponse est la commande annulée. Si le restaurant a accepté entre-temps, le remboursement a changé : l'API refuse (`order_action_refused`). Relisez la commande et montrez le nouveau montant.
+
 ## Erreurs
 
 ```json
@@ -112,5 +129,7 @@ Interrogez `GET /commandes/{id}` toutes les 10 à 15 secondes tant que la comman
 | 422 | `dish_cannot_be_ordered` | Plat masqué ou restaurant fermé |
 | 422 | `promo_code_refused` | Code inconnu ou déjà utilisé |
 | 422 | `order_refused` | Commande refusée, par exemple sous le minimum |
+| 422 | `reason_required` | Annulation : motif absent ou inconnu |
+| 422 | `order_action_refused` | Annulation refusée : trop tard, déjà annulée, ou remboursement changé |
 | 422 | `refused` | Autre refus, par exemple un code promo mal écrit |
 | 500 | `error` | Erreur de notre côté |

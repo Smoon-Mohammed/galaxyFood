@@ -62,10 +62,10 @@ src/
 │       └── Twig/                  CuisineExtension (pictogramme et teinte par type de cuisine)
 ├── Ordering/                      panier et commande
 │   ├── Domain/                    Cart, Order, OrderLine, CartRepository, OrderRepository,
-│   │                              OrderAmounts, OrderStatus, CancellationCause, OrderAccepted et OrderCancelled (événements),
+│   │                              OrderAmounts, OrderStatus, CancellationCause, CancellationReason, OrderAccepted et OrderCancelled (événements),
 │   │                              OrderActionRefused, OrderRefused, CartBelongsToAnotherRestaurant, DishCannotBeOrdered
 │   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ApplyPromoCode, RemovePromoCode, ViewCart, CartView, PlaceOrder,
-│   │                              AcceptOrder, ExpireUnansweredOrders, RecordMealPickedUp, RecordDelivery
+│   │                              AcceptOrder, CancelOrder, ExpireUnansweredOrders, RecordMealPickedUp, RecordDelivery
 │   └── Infrastructure/
 │       ├── Controller/            CartController, CustomerOrderController, RestaurateurOrderController, AdminOrderController,
 │       │                          ApiOrderController
@@ -177,7 +177,7 @@ Parce qu'on travaille sur une fonctionnalité, pas sur une couche. Pour modifier
 Le domaine dit *ce qui est permis* (« pas de commande sous le minimum »). L'application dit *dans quel ordre on fait les choses* (« lire le panier, créer la commande, l'enregistrer, vider le panier »).
 
 **Où est la règle « une commande ne se modifie plus » ?**
-Dans `Order` : il n'a aucun setter, son constructeur est privé, et la seule façon de le créer est `Order::place()`. Son contenu ne change plus ; seul son statut avance, par `accept()`, `expire()`, `pickUp()` ou `deliver()`, qui vérifient les règles.
+Dans `Order` : il n'a aucun setter, son constructeur est privé, et la seule façon de le créer est `Order::place()`. Son contenu ne change plus ; seul son statut avance, par `accept()`, `expire()`, `cancelByCustomer()`, `pickUp()` ou `deliver()`, qui vérifient les règles.
 
 **Pourquoi des interfaces pour les repositories ?**
 Pour que le domaine et l'application ne dépendent pas de Doctrine. On le voit dans les tests : `RegisterCustomerTest` tourne avec un faux dépôt en mémoire.

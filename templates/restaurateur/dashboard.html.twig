@@ -7,6 +7,13 @@
     <h1>{{ restaurant.name }}</h1>
     <p class="lead">{{ restaurant.cuisineType }} · {{ restaurant.address }} · minimum de commande {{ restaurant.minimumOrderAmount|money }}</p>
 
+    {% for order in justCancelled %}
+        <div class="notice danger" role="alert">
+            <a href="{{ path('restaurateur_order', {id: order.id}) }}">Commande #{{ order.id }}</a> annulée à {{ order.cancelledAt|date('H:i', 'Europe/Paris') }} : {{ order.cancellationCause.label }}.
+            {{ order.isDueToRestaurant ? 'Arrêtez la préparation. Elle vous est payée normalement.' : 'Ne la préparez pas.' }}
+        </div>
+    {% endfor %}
+
     <div class="card spread">
         <div>
             {% if restaurant.isOpen %}

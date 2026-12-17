@@ -20,6 +20,7 @@
         <field name="deliveredAt" type="datetime_immutable" nullable="true"/>
         <field name="cancelledAt" type="datetime_immutable" nullable="true"/>
         <field name="cancellationCause" type="string" length="20" nullable="true" enum-type="App\Ordering\Domain\CancellationCause"/>
+        <field name="cancellationReason" type="string" length="30" nullable="true" enum-type="App\Ordering\Domain\CancellationReason"/>
         <field name="refundedAmount" type="money"/>
         <many-to-one field="customer" target-entity="App\Identity\Domain\User">
             <join-column name="customer_id" referenced-column-name="id" nullable="false"/>

@@ -6,7 +6,7 @@ use App\Ordering\Domain\OrderCancelled;
 use App\Promotion\Application\GivePromoCodeBack;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
-/** Réaction du contexte Promotion : quand une commande est annulée, le code promo est rendu au client. */
+/** Réaction du contexte Promotion : le code est rendu si le restaurant n'avait pas encore accepté (E7, mois 7). */
 #[AsEventListener]
 final class WhenOrderCancelled
 {
@@ -16,6 +16,8 @@ final class WhenOrderCancelled
 
     public function __invoke(OrderCancelled $event): void
     {
-        ($this->givePromoCodeBack)($event->orderId);
+        if (!$event->afterAcceptance) {
+            ($this->givePromoCodeBack)($event->orderId);
+        }
     }
 }

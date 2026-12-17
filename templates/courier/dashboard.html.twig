@@ -13,9 +13,9 @@
     {% if courier.isOnDuty %}<div data-refresh="15"></div>{% endif %}
     <h1>Bonjour {{ courier.firstName }}</h1>
 
-    {% if stopped %}
-        <div class="notice danger" role="alert">Course arrêtée : la commande #{{ stopped.orderId }} a été annulée à {{ stopped.endedAt|date('H:i', 'Europe/Paris') }}. N'allez pas au restaurant.</div>
-    {% endif %}
+    {% for delivery in stopped %}
+        <div class="notice danger" role="alert">Course arrêtée : la commande #{{ delivery.orderId }} a été annulée à {{ delivery.endedAt|date('H:i', 'Europe/Paris') }}. N'allez pas au restaurant. Vous recevez {{ delivery.courierCompensation|money }} de dédommagement.</div>
+    {% endfor %}
 
     {% if current %}
         <section class="card to-accept urgent" aria-live="polite">
@@ -57,7 +57,7 @@
                         <tr>
                             <td class="main"><strong>#{{ delivery.orderId }}</strong></td>
                             <td data-label="Fin de la course">{{ delivery.endedAt|date('d/m/Y H:i', 'Europe/Paris') }}</td>
-                            <td data-label="État"><span class="pill {{ delivery.isStopped ? 'ko' : 'ok' }}">{{ delivery.status.label }}</span></td>
+                            <td data-label="État"><span><span class="pill {{ delivery.isStopped ? 'ko' : 'ok' }}">{{ delivery.status.label }}</span>{% if not delivery.courierCompensation.isZero %}<br><span class="muted">dédommagement {{ delivery.courierCompensation|money }}</span>{% endif %}</span></td>
                         </tr>
                     {% endfor %}
                 </tbody>

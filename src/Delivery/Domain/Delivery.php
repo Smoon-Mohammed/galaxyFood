@@ -2,6 +2,8 @@
 
 namespace App\Delivery\Domain;
 
+use App\Shared\Domain\Money;
+
 /**
  * Course : le trajet d'un livreur pour une commande, du restaurant au client.
  * Elle ne connaît de la commande que son numéro.
@@ -9,6 +11,9 @@ namespace App\Delivery\Domain;
  */
 class Delivery
 {
+    /** Dédommagement du livreur déjà attribué quand le client annule : 2 € (mois 7). */
+    private const COURIER_COMPENSATION = 200;
+
     private ?int $id = null;
 
     private int $orderId;
@@ -24,10 +29,14 @@ class Delivery
     /** Quand la course s'est terminée ou arrêtée. */
     private ?\DateTimeImmutable $endedAt = null;
 
+    /** À ne pas confondre avec la rémunération d'une course livrée (CourierEarning dans le glossaire). */
+    private Money $courierCompensation;
+
     private function __construct(int $orderId, \DateTimeImmutable $requestedAt)
     {
         $this->orderId = $orderId;
         $this->requestedAt = $requestedAt;
+        $this->courierCompensation = Money::zero();
     }
 
     /** Une course n'existe que pour une commande acceptée (E1) : elle est demandée par l'événement OrderAccepted. */
@@ -68,12 +77,20 @@ class Delivery
         $this->end(DeliveryStatus::Completed, $now);
     }
 
-    /** La commande est annulée : la course s'arrête et le livreur redevient disponible (E4). */
+    /**
+     * La commande est annulée : la course s'arrête et le livreur redevient disponible (E4).
+     * Une course n'existe qu'après l'acceptation, et seul le client peut annuler à ce moment-là :
+     * le livreur déjà attribué est donc toujours dédommagé.
+     */
     public function stop(\DateTimeImmutable $now): void
     {
-        if (!\in_array($this->status, [DeliveryStatus::Completed, DeliveryStatus::Stopped], true)) {
-            $this->end(DeliveryStatus::Stopped, $now);
+        if (\in_array($this->status, [DeliveryStatus::Completed, DeliveryStatus::Stopped], true)) {
+            return;
         }
+        if (null !== $this->courier) {
+            $this->courierCompensation = Money::fromCents(self::COURIER_COMPENSATION);
+        }
+        $this->end(DeliveryStatus::Stopped, $now);
     }
 
     private function end(DeliveryStatus $status, \DateTimeImmutable $now): void
@@ -128,6 +145,11 @@ class Delivery
     public function getStatus(): DeliveryStatus
     {
         return $this->status;
+    }
+
+    public function getCourierCompensation(): Money
+    {
+        return $this->courierCompensation;
     }
 
     public function getRequestedAt(): \DateTimeImmutable

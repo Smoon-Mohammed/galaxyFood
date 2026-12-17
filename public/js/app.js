@@ -68,10 +68,10 @@ document.querySelectorAll('[data-deadline]').forEach((element) => {
     tick();
 });
 
-// Pages de suivi : elles se rechargent seules, sauf pendant l'envoi d'un formulaire ou si l'onglet est caché.
+// Pages de suivi : elles se rechargent seules, sauf pendant l'envoi ou la saisie d'un formulaire ou si l'onglet est caché.
 const refresh = document.querySelector('[data-refresh]');
 if (refresh) {
     setInterval(() => {
-        if (!document.hidden && !document.querySelector('form[data-sent]')) location.reload();
+        if (!document.hidden && !document.querySelector('form[data-sent], details[open]')) location.reload();
     }, refresh.dataset.refresh * 1000);
 }

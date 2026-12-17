@@ -7,13 +7,16 @@ use App\Delivery\Domain\DeliveryRepository;
 use App\Identity\Domain\User;
 use App\Ordering\Application\AddToCart;
 use App\Ordering\Application\ApplyPromoCode;
+use App\Ordering\Application\CancelOrder;
 use App\Ordering\Application\PlaceOrder;
 use App\Ordering\Application\ViewCart;
+use App\Ordering\Domain\CancellationReason;
 use App\Ordering\Domain\Cart;
 use App\Ordering\Domain\Order;
 use App\Ordering\Domain\OrderAmounts;
 use App\Ordering\Domain\OrderLine;
 use App\Ordering\Domain\OrderRepository;
+use App\Shared\Domain\Money;
 use App\Shared\Infrastructure\Api\ApiError;
 use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -77,6 +80,26 @@ final class ApiOrderController extends AbstractController
         return $this->json($this->order($order));
     }
 
+    /** « expectedRefund » est le « refundIfCancelled » montré au client avant qu'il confirme. */
+    #[Route('/commandes/{id}/annuler', name: 'api_order_cancel', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]
+    public function cancel(Order $order, Request $request, CancelOrder $cancelOrder, #[CurrentUser] User $customer): Response
+    {
+        if (!$order->belongsTo($customer)) {
+            throw $this->createNotFoundException();
+        }
+        $payload = $request->getPayload()->all();
+        $reason = \is_string($payload['reason'] ?? null) ? CancellationReason::tryFrom($payload['reason']) : null;
+        if (null === $reason) {
+            throw new ApiError(422, 'reason_required', 'Choisissez un motif pour annuler votre commande.');
+        }
+        if (!\is_int($payload['expectedRefund'] ?? null) || $payload['expectedRefund'] < 0) {
+            throw new ApiError(400, 'bad_request', 'Envoyez « expectedRefund », le remboursement en centimes montré au client.');
+        }
+        $cancelOrder((int) $order->getId(), $reason, Money::fromCents($payload['expectedRefund']));
+
+        return $this->json($this->order($order));
+    }
+
     private function fillCart(Request $request): void
     {
         $payload = $request->getPayload()->all();
@@ -127,6 +150,8 @@ final class ApiOrderController extends AbstractController
             'deliveredAt' => $order->getDeliveredAt()?->format(\DATE_ATOM),
             'cancelledAt' => $order->getCancelledAt()?->format(\DATE_ATOM),
             'cancellationCause' => $order->getCancellationCause()?->label(),
+            'cancellationReason' => $order->getCancellationReason()?->value,
+            'refundIfCancelled' => $order->getRefundIfCancelled()?->cents(),
             'restaurant' => ['id' => $order->getRestaurant()->getId(), 'name' => $order->getRestaurant()->getName()],
             'courierFirstName' => $delivery?->getCourier()?->getFirstName(),
             'lines' => $order->getLines()->map(fn (OrderLine $line) => [

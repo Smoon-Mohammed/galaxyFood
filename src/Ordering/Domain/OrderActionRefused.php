@@ -40,6 +40,26 @@ final class OrderActionRefused extends \DomainException
         return new self('Cette commande est déjà livrée.');
     }
 
+    public static function cancelledByCustomer(): self
+    {
+        return new self('Le client a annulé cette commande. Ne la préparez pas.');
+    }
+
+    public static function alreadyCancelled(): self
+    {
+        return new self('Cette commande est déjà annulée.');
+    }
+
+    public static function tooLateToCancel(): self
+    {
+        return new self('Trop tard : le livreur a déjà récupéré votre repas, la commande ne peut plus être annulée.');
+    }
+
+    public static function refundHasChanged(): self
+    {
+        return new self("Votre commande n'a pas été annulée : entre-temps, le remboursement prévu a changé. Vérifiez le nouveau montant avant de confirmer.");
+    }
+
     public static function notExpiredYet(): self
     {
         return new self('Le restaurant a encore le temps de répondre.');
