@@ -15,6 +15,7 @@ Ils viennent de la partie 4 de l'atelier 2 : on a regroupé les mots et les règ
 | `Identity` | Les comptes : client, restaurateur, opérations. Inscription, connexion. | Tout le monde |
 | `Catalog` | Les restaurants, leur ouverture, leur carte (plats, prix, rubriques). | Restaurateur, opérations, client (lecture) |
 | `Ordering` | Le panier et la commande. | Client, restaurateur et opérations (lecture) |
+| `Promotion` | Les codes promo et qui les a déjà utilisés. | Marketing, client |
 | `Shared` | Ce qui sert à tous : les montants en centimes (`Money`), les données de démo. | Tous les contextes |
 
 Le mot « commande » n'a de sens que dans `Ordering`, et le mot « carte » que dans `Catalog`. C'est l'idée du langage commun de l'atelier 2 : chaque mot a un seul sens dans son contexte.
@@ -25,7 +26,7 @@ Le mot « commande » n'a de sens que dans `Ordering`, et le mot « carte » que
 |---|---|---|
 | **Domain** | Les règles du métier. Du PHP pur : pas de base de données, pas de HTTP. | `Order::place()` refuse une commande sous le minimum ou dans un restaurant fermé. |
 | **Application** | Les cas d'usage : ce que l'utilisateur veut faire. Ils enchaînent les étapes sans contenir de règle. | `PlaceOrder` : lire le panier, appeler `Order::place()`, enregistrer, vider le panier. |
-| **Infrastructure** | La technique : contrôleurs, persistance (Doctrine), session, formulaires, Twig. Les commandes console iraient ici aussi (il n'y en a pas encore). | `CartController`, `DoctrineOrderRepository`, `SessionCartRepository`. |
+| **Infrastructure** | La technique : contrôleurs, persistance (Doctrine), session, formulaires, Twig. Les commandes console aussi. | `CartController`, `DoctrineOrderRepository`, `SessionCartRepository`. |
 
 **Règle de dépendance :** Infrastructure → Application → Domain, jamais dans l'autre sens. Le domaine ne connaît ni Doctrine ni les contrôleurs. Vérification possible à tout moment :
 
@@ -59,17 +60,22 @@ src/
 │       └── Twig/                  CuisineExtension (pictogramme et teinte par type de cuisine)
 ├── Ordering/                      panier et commande
 │   ├── Domain/                    Cart, Order, OrderLine, CartRepository, OrderRepository,
-│   │                              OrderRefused, CartBelongsToAnotherRestaurant, DishCannotBeOrdered
-│   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ViewCart, CartView, PlaceOrder
+│   │                              OrderAmounts, OrderRefused, CartBelongsToAnotherRestaurant, DishCannotBeOrdered
+│   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ApplyPromoCode, RemovePromoCode, ViewCart, CartView, PlaceOrder
 │   └── Infrastructure/
 │       ├── Controller/            CartController, CustomerOrderController, RestaurateurOrderController, AdminOrderController
 │       ├── Persistence/           DoctrineOrderRepository + Mapping/Order.orm.xml, OrderLine.orm.xml
 │       ├── Session/               SessionCartRepository
 │       └── Twig/                  CartExtension (le compteur du panier)
-├── Promotion/
-│   └── Domain/                    PromoCode
+├── Promotion/                     codes promo
+│   ├── Domain/                    PromoCode, Promotion, PromoCodeUse, PromoCodeRefused, PromotionRepository, PromoCodeUseRepository
+│   ├── Application/               LaunchPromotion
+│   └── Infrastructure/
+│       ├── Console/               LaunchPromotionCommand (app:promotion:lancer)
+│       └── Persistence/           Doctrine*Repository, PromoCodeDoctrineType + Mapping/*.orm.xml
 └── Shared/
     ├── Domain/                    Money
+    ├── Application/               Transaction (interface)
     └── Infrastructure/            Twig/MoneyExtension, DataFixtures/AppFixtures, Routing/EntityId (forme des id dans les URL),
                                    Persistence/MoneyDoctrineType
 ```
@@ -100,6 +106,9 @@ Un **port** est une interface déclarée par le domaine ou l'application : « j'
 | `Catalog\Domain\DishRepository` | `DoctrineDishRepository` |
 | `Ordering\Domain\OrderRepository` | `DoctrineOrderRepository` |
 | `Ordering\Domain\CartRepository` | `SessionCartRepository` |
+| `Promotion\Domain\PromotionRepository` | `DoctrinePromotionRepository` |
+| `Promotion\Domain\PromoCodeUseRepository` | `DoctrinePromoCodeUseRepository` |
+| `Shared\Application\Transaction` | `DoctrineTransaction` |
 
 Symfony relie chaque interface à sa seule implémentation tout seul (autowiring). Les tests, eux, peuvent brancher de faux adaptateurs en mémoire. C'est ce que fait `tests/Unit/RegisterCustomerTest.php` : il teste l'inscription sans base de données.
 
@@ -124,9 +133,10 @@ Une valeur fausse ne peut pas exister : elle est vérifiée à la création, pas
 |---|---|---|---|
 | `Shared\Domain\Money` | un montant négatif | — | additionner, multiplier par une quantité, comparer au minimum, afficher |
 | `Identity\Domain\Email` | vide, mal formé, plus de 180 caractères | espaces autour, majuscules | reconnaître un compte |
-| `Promotion\Domain\PromoCode` | moins de 3 ou plus de 20 caractères, autre chose que lettres et chiffres | espaces, minuscules | comparer le code saisi (branché au mois 2) |
+| `Promotion\Domain\PromoCode` | moins de 3 ou plus de 20 caractères, autre chose que lettres et chiffres | espaces, minuscules | comparer le code saisi |
+| `Ordering\Domain\OrderAmounts` | — | — | calculer ce que paie le client, de la même façon dans le panier et dans la commande |
 
-La base ne change pas : `MoneyDoctrineType` et `EmailDoctrineType` convertissent vers de simples colonnes INT et VARCHAR.
+En base, `MoneyDoctrineType`, `EmailDoctrineType` et `PromoCodeDoctrineType` convertissent vers de simples colonnes INT et VARCHAR.
 
 ## 8. Compromis assumés (à dire avant qu'on vous les reproche)
 

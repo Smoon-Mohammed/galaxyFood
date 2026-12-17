@@ -13,7 +13,7 @@
             <h1>{{ restaurant.name }}</h1>
             <div class="muted">{{ restaurant.cuisineType }} · {{ restaurant.address }}</div>
             {# Le minimum se voit avant de remplir le panier (retour P15). #}
-            <div>Minimum de commande : <strong class="price">{{ restaurant.minimumOrderAmount|money }}</strong> <span class="muted">(prix des plats uniquement)</span></div>
+            <div>Minimum de commande : <strong class="price">{{ restaurant.minimumOrderAmount|money }}</strong> <span class="muted">(prix des plats uniquement) · Livraison {{ cart.amounts.deliveryFee|money }}</span></div>
         </div>
     </div>
 
@@ -69,10 +69,10 @@
     {% if not cartIsElsewhere and not cart.isEmpty %}
         <div class="cartbar">
             <div>
-                <strong>{{ cart.dishesAmount|money }}</strong> dans votre panier<br>
+                <strong>{{ cart.amounts.dishesAmount|money }}</strong> de plats dans votre panier<br>
                 {% if not cart.missing.isZero %}
                     Encore {{ cart.missing|money }} pour atteindre le minimum
-                    <div class="progress"><span style="width:{{ (100 * cart.dishesAmount.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
+                    <div class="progress"><span style="width:{{ (100 * cart.amounts.dishesAmount.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
                 {% else %}
                     Minimum atteint, vous pouvez commander
                 {% endif %}

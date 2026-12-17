@@ -34,6 +34,6 @@ final class RestaurateurOrderController extends AbstractController
     {
         $this->currentRestaurant->denyUnlessMine($order->getRestaurant());
 
-        return $this->render('order/show.html.twig', ['order' => $order, 'back' => $this->generateUrl('restaurateur_orders')]);
+        return $this->render('order/show.html.twig', ['order' => $order, 'back' => $this->generateUrl('restaurateur_orders'), 'forRestaurant' => true]);
     }
 }

@@ -5,6 +5,8 @@ namespace App\Ordering\Domain;
 use App\Catalog\Domain\Dish;
 use App\Catalog\Domain\Restaurant;
 use App\Identity\Domain\User;
+use App\Promotion\Domain\PromoCode;
+use App\Promotion\Domain\Promotion;
 use App\Shared\Domain\Money;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -31,24 +33,39 @@ class Order
     /** Montant des plats, figé au moment de la commande. */
     private Money $dishesAmount;
 
-    private function __construct(User $customer, Restaurant $restaurant, \DateTimeImmutable $placedAt)
+    /** Réduction du code promo, figée elle aussi. Payée par FoodGalaxy, pas par le restaurant. */
+    private Money $discount;
+
+    private Money $deliveryFee;
+
+    private ?PromoCode $promoCode;
+
+    private function __construct(User $customer, Restaurant $restaurant, ?PromoCode $promoCode, \DateTimeImmutable $placedAt)
     {
         $this->customer = $customer;
         $this->restaurant = $restaurant;
+        $this->promoCode = $promoCode;
         $this->placedAt = $placedAt;
         $this->lines = new ArrayCollection();
-        $this->dishesAmount = Money::zero();
+        $this->freeze(OrderAmounts::calculate(Money::zero(), null));
+    }
+
+    private function freeze(OrderAmounts $amounts): void
+    {
+        $this->dishesAmount = $amounts->dishesAmount;
+        $this->discount = $amounts->discount;
+        $this->deliveryFee = $amounts->deliveryFee;
     }
 
     /**
-     * Passer commande. Toutes les règles du mois 1 sont vérifiées ici.
+     * Passer commande. Toutes les règles des mois 1 et 2 sont vérifiées ici.
      * Le paiement est considéré comme fait (annexe A : « faites comme si c'était payé »).
      *
      * @param list<array{0: Dish, 1: int}> $items plat et quantité
      *
      * @throws OrderRefused
      */
-    public static function place(User $customer, Restaurant $restaurant, array $items, ?\DateTimeImmutable $placedAt = null): self
+    public static function place(User $customer, Restaurant $restaurant, array $items, ?Promotion $promotion = null, ?\DateTimeImmutable $placedAt = null): self
     {
         if (!$customer->isCustomer()) {
             throw OrderRefused::notACustomer();
@@ -60,7 +77,8 @@ class Order
             throw OrderRefused::emptyCart();
         }
 
-        $order = new self($customer, $restaurant, $placedAt ?? new \DateTimeImmutable());
+        $order = new self($customer, $restaurant, $promotion?->getCode(), $placedAt ?? new \DateTimeImmutable());
+        $dishesAmount = Money::zero();
         foreach ($items as [$dish, $quantity]) {
             if ($dish->getRestaurant() !== $restaurant) {
                 throw OrderRefused::dishFromAnotherRestaurant($dish->getName());
@@ -74,12 +92,14 @@ class Order
             // Le prix unitaire est celui du jour de la commande (C 3.2, annexe D).
             $line = new OrderLine($order, $dish, $quantity, $dish->getPrice());
             $order->lines->add($line);
-            $order->dishesAmount = $order->dishesAmount->add($line->getAmount());
+            $dishesAmount = $dishesAmount->add($line->getAmount());
         }
 
-        if ($order->dishesAmount->isLessThan($restaurant->getMinimumOrderAmount())) {
-            throw OrderRefused::belowMinimum($restaurant->getMinimumOrderAmount(), $order->dishesAmount);
+        // Le minimum porte sur les plats, avant la réduction et sans la livraison (R8).
+        if ($dishesAmount->isLessThan($restaurant->getMinimumOrderAmount())) {
+            throw OrderRefused::belowMinimum($restaurant->getMinimumOrderAmount(), $dishesAmount);
         }
+        $order->freeze(OrderAmounts::calculate($dishesAmount, $promotion));
 
         return $order;
     }
@@ -110,10 +130,21 @@ class Order
         return $this->lines;
     }
 
-    /** Somme des lignes, quantité × prix unitaire, rien de plus pour l'instant (annexe D). */
+    /** Ce que vaut la commande pour le restaurant : somme des lignes, quantité × prix unitaire (annexe D). */
     public function getDishesAmount(): Money
     {
         return $this->dishesAmount;
+    }
+
+    /** Les montants figés le jour de la commande, dont ce que le client a payé. */
+    public function getAmounts(): OrderAmounts
+    {
+        return OrderAmounts::frozen($this->dishesAmount, $this->discount, $this->deliveryFee);
+    }
+
+    public function getPromoCode(): ?PromoCode
+    {
+        return $this->promoCode;
     }
 
     public function belongsTo(?User $customer): bool

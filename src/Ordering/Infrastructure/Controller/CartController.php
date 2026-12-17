@@ -5,14 +5,17 @@ namespace App\Ordering\Infrastructure\Controller;
 use App\Catalog\Domain\Dish;
 use App\Identity\Domain\User;
 use App\Ordering\Application\AddToCart;
+use App\Ordering\Application\ApplyPromoCode;
 use App\Ordering\Application\ChangeCartQuantity;
 use App\Ordering\Application\ClearCart;
 use App\Ordering\Application\PlaceOrder;
+use App\Ordering\Application\RemovePromoCode;
 use App\Ordering\Application\ViewCart;
 use App\Ordering\Domain\Cart;
 use App\Ordering\Domain\CartBelongsToAnotherRestaurant;
 use App\Ordering\Domain\OrderRefused;
 use App\Ordering\Domain\DishCannotBeOrdered;
+use App\Promotion\Domain\PromoCodeRefused;
 use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,9 +35,9 @@ final class CartController extends AbstractController
         $cart = $viewCart();
 
         return $this->render('cart/show.html.twig', [
+            'cart' => $cart,
             'restaurant' => $cart->restaurant,
             'items' => $cart->items,
-            'dishesAmount' => $cart->dishesAmount,
             'missing' => $cart->missing,
         ]);
     }
@@ -100,6 +103,30 @@ final class CartController extends AbstractController
         return $this->redirectToRoute('app_home');
     }
 
+    #[Route('/code-promo', name: 'app_cart_promo', methods: ['POST'])]
+    public function applyPromoCode(Request $request, ApplyPromoCode $applyPromoCode): Response
+    {
+        $this->checkToken($request);
+        $user = $this->getUser();
+        try {
+            $code = $applyPromoCode($request->request->getString('code'), $user instanceof User ? $user : null);
+            $this->addFlash('success', sprintf('Le code « %s » est appliqué.', $code));
+        } catch (\DomainException $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('app_cart');
+    }
+
+    #[Route('/code-promo/retirer', name: 'app_cart_promo_remove', methods: ['POST'])]
+    public function removePromoCode(Request $request, RemovePromoCode $removePromoCode): Response
+    {
+        $this->checkToken($request);
+        $removePromoCode();
+
+        return $this->redirectToRoute('app_cart');
+    }
+
     /** Pour commander, il faut un compte client (annexe A) : la route est protégée dans security.yaml. */
     #[Route('/commander', name: 'app_cart_checkout', methods: ['POST'])]
     public function checkout(Request $request, PlaceOrder $placeOrder, #[CurrentUser] User $customer): Response
@@ -107,7 +134,7 @@ final class CartController extends AbstractController
         $this->checkToken($request);
         try {
             $order = $placeOrder($customer);
-        } catch (OrderRefused $e) {
+        } catch (OrderRefused|PromoCodeRefused $e) {
             $this->addFlash('danger', $e->getMessage());
 
             return $this->redirectToRoute('app_cart');

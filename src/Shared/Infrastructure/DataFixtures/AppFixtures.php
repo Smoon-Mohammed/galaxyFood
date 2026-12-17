@@ -8,6 +8,8 @@ use App\Catalog\Domain\Restaurant;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Ordering\Domain\Order;
+use App\Promotion\Domain\PromoCode;
+use App\Promotion\Domain\Promotion;
 use App\Shared\Domain\Money;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
@@ -165,7 +167,9 @@ final class AppFixtures extends Fixture
         $manager->persist($lea);
 
         $dishes = $firstOpen->getDishes()->toArray();
-        $manager->persist(Order::place($lea, $firstOpen, [[$dishes[1], 2], [$dishes[3], 1]], new \DateTimeImmutable('-2 days 19:30')));
+        $manager->persist(Order::place($lea, $firstOpen, [[$dishes[1], 2], [$dishes[3], 1]], placedAt: new \DateTimeImmutable('-2 days 19:30')));
+
+        $manager->persist(new Promotion(PromoCode::fromString('PIZZA5'), Money::fromCents(500)));
 
         $manager->flush();
     }

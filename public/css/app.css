@@ -134,8 +134,17 @@ footer.site { text-align: center; padding: 24px 16px; font-size: .88rem; color: 
 .stepper button:disabled { opacity: .35; cursor: not-allowed; }
 .stepper output { min-width: 30px; text-align: center; font-weight: 700; color: var(--ink); }
 .link { border: 0; background: none; padding: 0 4px; min-height: 40px; font: inherit; font-size: .92rem; color: var(--ko); text-decoration: underline; cursor: pointer; }
-.summary .spread { margin-bottom: 12px; }
-.summary .price { font-size: 1.35rem; }
+.amounts { margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.amounts div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; }
+.amounts dd { margin: 0; white-space: nowrap; color: var(--ink); }
+.amounts .discount, .amounts .discount dd { color: var(--ok); font-weight: 600; }
+.amounts .paid { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; align-items: baseline; }
+.amounts .paid dt, .amounts .paid dd { color: var(--ink); font-weight: 700; }
+.amounts .paid dd { font-size: 1.35rem; }
+.promo { margin-bottom: 16px; }
+.promo .row { flex-wrap: nowrap; }
+.promo input[type=text] { flex: 1; min-width: 0; text-transform: uppercase; }
+.summary .promo .btn { margin: 0; }
 .summary .btn { margin-top: 8px; }
 .summary .progress { background: var(--line); margin-bottom: 14px; }
 .summary .progress span { background: var(--brand); }
@@ -147,7 +156,9 @@ th { color: var(--muted); font-size: .85rem; font-weight: 600; }
 td strong { color: var(--ink); }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 tbody tr:last-child td { border-bottom: 0; }
-tfoot td { font-weight: 700; color: var(--ink); border-top: 1px solid var(--line); border-bottom: 0; }
+tfoot td { color: var(--ink); border-bottom: 0; padding-block: 6px; }
+tfoot tr:first-child td { border-top: 1px solid var(--line); padding-top: 12px; }
+tfoot .paid td, tfoot tr:only-child td { font-weight: 700; }
 @media (max-width: 680px) {
     table.stack thead { position: absolute; left: -9999px; }
     table.stack tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -157,7 +168,9 @@ tfoot td { font-weight: 700; color: var(--ink); border-top: 1px solid var(--line
     table.stack td.main { text-align: left; }
     table.stack td.main::before, table.stack td.go::before { content: none; }
     table.stack td.go { justify-content: flex-start; }
-    table.stack tfoot tr { display: flex; justify-content: space-between; border-bottom: 0; }
+    table.stack tfoot tr { display: flex; justify-content: space-between; border-bottom: 0; padding: 2px 0; }
+    table.stack tfoot tr:first-child { border-top: 1px solid var(--line); padding-top: 10px; }
+    table.stack tfoot tr:first-child td { border: 0; padding: 4px 0; }
     /* Le compte reste à côté du logo, les rubriques passent dessous : rien n'est coupé. */
     .topbar nav { display: contents; }
     .topbar .logo { order: 0; }

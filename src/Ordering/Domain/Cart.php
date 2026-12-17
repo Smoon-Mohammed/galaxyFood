@@ -2,6 +2,8 @@
 
 namespace App\Ordering\Domain;
 
+use App\Promotion\Domain\PromoCode;
+
 /**
  * Panier du client : sélection de plats d'un seul restaurant qui n'est pas encore une commande.
  * Il vit dans la session : rien n'est écrit en base avant « Passer commande ».
@@ -16,7 +18,10 @@ final class Cart
     /** @var array<int, int> identifiant plat => quantité */
     private array $quantities = [];
 
-    /** @param array{restaurantId?: ?int, quantities?: array<int, int>} $data */
+    /** Un seul code par commande (R14d). */
+    private ?PromoCode $promoCode = null;
+
+    /** @param array{restaurantId?: ?int, quantities?: array<int, int>, promoCode?: ?string} $data */
     public static function fromArray(array $data): self
     {
         $cart = new self();
@@ -27,16 +32,18 @@ final class Cart
             }
         }
         if ([] === $cart->quantities) {
-            $cart->restaurantId = null;
+            $cart->clear();
+        } elseif (isset($data['promoCode'])) {
+            $cart->promoCode = PromoCode::fromString($data['promoCode']);
         }
 
         return $cart;
     }
 
-    /** @return array{restaurantId: ?int, quantities: array<int, int>} */
+    /** @return array{restaurantId: ?int, quantities: array<int, int>, promoCode: ?string} */
     public function toArray(): array
     {
-        return ['restaurantId' => $this->restaurantId, 'quantities' => $this->quantities];
+        return ['restaurantId' => $this->restaurantId, 'quantities' => $this->quantities, 'promoCode' => $this->promoCode?->__toString()];
     }
 
     /**
@@ -74,7 +81,7 @@ final class Cart
     {
         unset($this->quantities[$dishId]);
         if ([] === $this->quantities) {
-            $this->restaurantId = null;
+            $this->clear();
         }
     }
 
@@ -82,6 +89,26 @@ final class Cart
     {
         $this->quantities = [];
         $this->restaurantId = null;
+        $this->promoCode = null;
+    }
+
+    /** Un nouveau code remplace le précédent (R14d). */
+    public function applyPromoCode(PromoCode $code): void
+    {
+        if ($this->isEmpty()) {
+            throw new \DomainException('Ajoutez un plat avant de saisir un code promo.');
+        }
+        $this->promoCode = $code;
+    }
+
+    public function removePromoCode(): void
+    {
+        $this->promoCode = null;
+    }
+
+    public function getPromoCode(): ?PromoCode
+    {
+        return $this->promoCode;
     }
 
     public function isEmpty(): bool

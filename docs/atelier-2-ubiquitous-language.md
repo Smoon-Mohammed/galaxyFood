@@ -33,12 +33,12 @@ Les termes marqués 🔴 sont **ambigus**, c'est-à-dire que leur sens change se
 | **Livraison déclarée** | Le livreur a indiqué dans son application qu'il a remis le repas, ce qui ne suffit pas encore pour que la commande soit livrée. | Livreur | « livré » (côté app livreur) | — | `DeliveryCompleted` |
 | **Commande livrée** 🔴 | Le livreur a remis le repas au client et FoodGalaxy l'a enregistré. | Livreur, opérations, compta | « marquée livrée dans l'app » | — | `OrderDelivered` |
 | **Course** 🔴 | Trajet d'un livreur pour une commande, du restaurant jusqu'au client. | Livreur, opérations | livraison (au sens du trajet), mission | — | `Delivery` |
-| **Frais de livraison** | Montant fixe de 2,99 € payé par le client pour chaque commande. | Produit, compta | livraison (au sens du prix), port | — | `DeliveryFee` |
-| **Code promo** | Code saisi par le client qui donne droit à une réduction (ex. PIZZA5). | Marketing, client | coupon, bon, voucher | — | `PromoCode` |
-| **Réduction** | Montant retiré du montant des plats grâce à un code promo, jamais sur les frais de livraison, et payé par FoodGalaxy. | Marketing, compta | remise, promo, discount | — | `Discount` |
+| **Frais de livraison** | Montant fixe de 2,99 € payé par le client pour chaque commande. | Produit, compta | livraison (au sens du prix), port | `OrderAmounts::deliveryFee` | `DeliveryFee` |
+| **Code promo** | Code saisi par le client qui donne droit à une réduction (ex. PIZZA5). | Marketing, client | coupon, bon, voucher | `PromoCode` | `PromoCode` |
+| **Réduction** | Montant retiré du montant des plats grâce à un code promo, jamais sur les frais de livraison, et payé par FoodGalaxy. | Marketing, compta | remise, promo, discount | `OrderAmounts::discount` | `Discount` |
 | **Prix de carte** | Prix d'un plat tel que fixé par le restaurant, avant toute réduction. | Restaurant, compta | prix normal, prix public | `Dish::price` (un `Money`) | `Dish::price` |
 | **Montant des plats** | Somme des plats d'une commande au prix de carte, soit ce que vaut la commande pour le restaurant. | Compta, restaurant | « total » | `Order::dishesAmount` | `DishesAmount` |
-| **Montant payé** | Ce que paie le client : montant des plats − réduction + frais de livraison. | Client, produit, paiement | « total », prix TTC | — | `AmountPaid` |
+| **Montant payé** | Ce que paie le client : montant des plats − réduction + frais de livraison. | Client, produit, paiement | « total », prix TTC | `OrderAmounts::amountPaid()` | `AmountPaid` |
 | **Commission** | Pourcentage (15 % par défaut, moins selon contrat) prélevé au restaurant sur le montant des plats, jamais sur la livraison. | Compta | frais, marge, com' | — | `Commission` (taux : `CommissionRate`) |
 | **Revenu FoodGalaxy** | Ce que gagne FoodGalaxy sur une commande : commission − réduction. | Compta, direction | « total », marge, gain | — | `PlatformRevenue` |
 | **Paiement** 🔴 | Encaissement du montant payé par le client via le prestataire de paiement. | Client, paiement | « payée » (sans préciser qui), règlement | — | `Payment` / `PaymentCaptured` |

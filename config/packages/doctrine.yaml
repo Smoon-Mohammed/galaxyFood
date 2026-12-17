@@ -11,6 +11,7 @@ doctrine:
         # Les value objects du domaine, rangés dans de simples colonnes INT et VARCHAR.
         types:
             money: App\Shared\Infrastructure\Persistence\MoneyDoctrineType
+            promo_code: App\Promotion\Infrastructure\Persistence\PromoCodeDoctrineType
             email: App\Identity\Infrastructure\Persistence\EmailDoctrineType
     orm:
         auto_generate_proxy_classes: true
@@ -36,6 +37,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Catalog/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Catalog\Domain'
                 alias: Catalog
+            Promotion:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Promotion/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Promotion\Domain'
+                alias: Promotion
             Ordering:
                 type: xml
                 is_bundle: false

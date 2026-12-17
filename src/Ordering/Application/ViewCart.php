@@ -6,6 +6,8 @@ use App\Catalog\Domain\Dish;
 use App\Catalog\Domain\DishRepository;
 use App\Catalog\Domain\RestaurantRepository;
 use App\Ordering\Domain\CartRepository;
+use App\Ordering\Domain\OrderAmounts;
+use App\Promotion\Domain\PromotionRepository;
 use App\Shared\Domain\Money;
 
 /**
@@ -18,6 +20,7 @@ final class ViewCart
         private readonly CartRepository $carts,
         private readonly RestaurantRepository $restaurants,
         private readonly DishRepository $dishes,
+        private readonly PromotionRepository $promotions,
     ) {
     }
 
@@ -37,6 +40,8 @@ final class ViewCart
 
         $missing = $restaurant?->getMinimumOrderAmount()->minusDownToZero($dishesAmount) ?? Money::zero();
 
-        return new CartView($restaurant, $items, $dishesAmount, $missing);
+        $promotion = null === $cart->getPromoCode() ? null : $this->promotions->ofCode($cart->getPromoCode());
+
+        return new CartView($restaurant, $items, OrderAmounts::calculate($dishesAmount, $promotion), $missing, $promotion);
     }
 }

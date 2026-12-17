@@ -10,7 +10,7 @@
             <p class="muted">Aucune commande pour le moment.</p>
         {% else %}
             <table class="stack">
-                <thead><tr><th>N°</th><th>Date</th><th>Restaurant</th><th>Client</th><th class="num">Montant des plats</th><th><span hidden>Action</span></th></tr></thead>
+                <thead><tr><th>N°</th><th>Date</th><th>Restaurant</th><th>Client</th><th class="num">Montant des plats</th><th class="num">Montant payé</th><th><span hidden>Action</span></th></tr></thead>
                 <tbody>
                     {% for order in orders %}
                         <tr>
@@ -19,6 +19,7 @@
                             <td data-label="Restaurant">{{ order.restaurant.name }}</td>
                             <td data-label="Client"><span>{{ order.customer.fullName }}<br><span class="muted">{{ order.customer.email }}</span></span></td>
                             <td class="num" data-label="Montant des plats">{{ order.dishesAmount|money }}</td>
+                            <td class="num" data-label="Montant payé">{{ order.amounts.amountPaid|money }}</td>
                             <td class="num go"><a href="{{ path('admin_order', {id: order.id}) }}" aria-label="Détail de la commande {{ order.id }}">Détail</a></td>
                         </tr>
                     {% endfor %}

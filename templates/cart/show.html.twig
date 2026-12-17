@@ -42,12 +42,38 @@
             </div>
 
             <aside class="card summary" aria-label="Résumé de la commande">
-                <div class="spread"><h2>Montant des plats</h2><span class="price">{{ dishesAmount|money }}</span></div>
+                <h2>Résumé</h2>
+                <dl class="amounts">
+                    <div><dt>Montant des plats</dt><dd>{{ cart.amounts.dishesAmount|money }}</dd></div>
+                    {% if cart.promotion %}
+                        <div class="discount">
+                            <dt>Réduction {{ cart.promotion.code }}</dt>
+                            <dd>−{{ cart.amounts.discount|money }}</dd>
+                        </div>
+                    {% endif %}
+                    <div><dt>Frais de livraison</dt><dd>{{ cart.amounts.deliveryFee|money }}</dd></div>
+                    <div class="paid"><dt>Montant à payer</dt><dd>{{ cart.amounts.amountPaid|money }}</dd></div>
+                </dl>
+                {% if cart.promotion %}
+                    <form method="post" action="{{ path('app_cart_promo_remove') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                        <button class="link" type="submit">Retirer le code {{ cart.promotion.code }}</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{{ path('app_cart_promo') }}" class="promo">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                        <label for="code">Code promo</label>
+                        <div class="row">
+                            <input type="text" id="code" name="code" required maxlength="40" autocomplete="off" autocapitalize="characters">
+                            <button class="btn secondary" type="submit">Appliquer</button>
+                        </div>
+                    </form>
+                {% endif %}
                 {% if not restaurant.isOpen %}
                     <div class="notice danger">{{ restaurant.name }} est fermé pour le moment : la commande ne peut pas être passée.</div>
                 {% elseif not missing.isZero %}
                     <div>Minimum de commande de {{ restaurant.minimumOrderAmount|money }} : <strong>il manque {{ missing|money }}</strong>.</div>
-                    <div class="progress"><span style="width:{{ (100 * dishesAmount.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
+                    <div class="progress"><span style="width:{{ (100 * cart.amounts.dishesAmount.cents / restaurant.minimumOrderAmount.cents)|round }}%"></span></div>
                 {% endif %}
 
                 {% if is_granted('ROLE_CUSTOMER') %}

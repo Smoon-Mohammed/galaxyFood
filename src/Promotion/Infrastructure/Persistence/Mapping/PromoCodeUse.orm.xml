@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Promotion\Domain\PromoCodeUse" table="promo_code_use"
+            repository-class="App\Promotion\Infrastructure\Persistence\DoctrinePromoCodeUseRepository">
+        <unique-constraints>
+            <unique-constraint name="uniq_promo_code_per_customer" columns="code,customer_id"/>
+            <unique-constraint name="uniq_promo_code_per_order" columns="order_id"/>
+        </unique-constraints>
+        <id name="id" type="integer"><generator strategy="AUTO"/></id>
+        <field name="code" type="promo_code" length="20"/>
+        <field name="customerId" type="integer"/>
+        <field name="orderId" type="integer"/>
+    </entity>
+</doctrine-mapping>

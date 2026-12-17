@@ -21,7 +21,7 @@
                             <td class="main"><strong>#{{ order.id }}</strong></td>
                             <td data-label="Date">{{ order.placedAt|date('d/m/Y H:i', 'Europe/Paris') }}</td>
                             <td data-label="Restaurant">{{ order.restaurant.name }}</td>
-                            <td class="num" data-label="Montant payé">{{ order.dishesAmount|money }}</td>
+                            <td class="num" data-label="Montant payé">{{ order.amounts.amountPaid|money }}</td>
                             <td class="num go"><a href="{{ path('customer_order', {id: order.id}) }}" aria-label="Détail de la commande {{ order.id }}">Détail</a></td>
                         </tr>
                     {% endfor %}

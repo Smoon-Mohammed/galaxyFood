@@ -4,6 +4,7 @@ namespace App\Tests\Unit;
 
 use App\Ordering\Domain\Cart;
 use App\Ordering\Domain\CartBelongsToAnotherRestaurant;
+use App\Promotion\Domain\PromoCode;
 use PHPUnit\Framework\TestCase;
 
 final class CartTest extends TestCase
@@ -58,14 +59,36 @@ final class CartTest extends TestCase
         self::assertSame([10 => Cart::MAX_QUANTITY, 11 => Cart::MAX_QUANTITY], $cart->getQuantities());
     }
 
+    public function testANewPromoCodeReplacesThePreviousOne(): void
+    {
+        $cart = new Cart();
+        $cart->add(1, 10);
+        $cart->applyPromoCode(PromoCode::fromString('PIZZA5'));
+        $cart->applyPromoCode(PromoCode::fromString('SUSHI3'));
+
+        self::assertSame('SUSHI3', (string) $cart->getPromoCode());
+    }
+
+    public function testAnEmptiedCartForgetsItsPromoCode(): void
+    {
+        $cart = new Cart();
+        $cart->add(1, 10);
+        $cart->applyPromoCode(PromoCode::fromString('PIZZA5'));
+        $cart->changeQuantity(10, 0);
+
+        self::assertNull($cart->getPromoCode());
+    }
+
     public function testTheCartSurvivesTheSession(): void
     {
         $cart = new Cart();
         $cart->add(1, 10, 2);
+        $cart->applyPromoCode(PromoCode::fromString('PIZZA5'));
 
         $copy = Cart::fromArray($cart->toArray());
 
         self::assertSame(1, $copy->getRestaurantId());
         self::assertSame(2, $copy->countItems());
+        self::assertSame('PIZZA5', (string) $copy->getPromoCode());
     }
 }
