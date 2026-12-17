@@ -23,6 +23,7 @@ final class RestaurantType extends AbstractType
                 'currency' => 'EUR',
                 'divisor' => 100,
                 'input' => 'integer',
+                'invalid_message' => 'Saisissez un montant valide, par exemple 12,50.',
                 'help' => 'Calculé sur le seul prix des produits commandés.',
             ]);
     }

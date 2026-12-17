@@ -30,6 +30,8 @@ Périmètre : les annexes A à F du mois 1. Rien des mois 2 à 6 (« Ne cherchez
 | Le client ne voit que ses commandes | F P9 | `CustomerOrderController` | `testACustomerOnlyOwnsTheirOrders` |
 | FoodGalaxy crée le restaurant puis le compte | C 5.1, E | `CreateRestaurant`, `CreateRestaurateurAccount` | — |
 | Les opérations voient tout, ne modifient rien | E | `AdminRestaurantController`, `AdminOrderController` (aucune route d'écriture sur commandes / cartes) | — |
+| Au plus 50 exemplaires d'un même produit par panier (garde-fou technique, à confirmer avec le métier) | — | `Cart::MAX_QUANTITY` | `testTheQuantityOfAProductIsCapped` |
+| Prix et minimum de commande plafonnés à 1 000 € à la saisie (garde-fou technique, à confirmer) | — | `ProductData`, `RestaurantData` | — |
 | Paiement simulé : la commande est payée | A | `PlaceOrder` | — |
 
 ## Contradictions tranchées
@@ -50,9 +52,10 @@ Périmètre : les annexes A à F du mois 1. Rien des mois 2 à 6 (« Ne cherchez
 ## Installation sur le serveur pédagogique
 
 - Base : `dblogin5873` (MariaDB). `php bin/console doctrine:migrations:migrate` puis `php bin/console doctrine:fixtures:load` pour la démo.
-- Comptes de démo (mot de passe `foodgalaxy`) : `lea@foodgalaxy.test` (cliente), `marco@` / `yuki@` / `paul@foodgalaxy.test` (restaurateurs), `operations@foodgalaxy.test` (opérations).
+- Données de démo : 15 restaurants fictifs, dont 13 ouverts, un fermé (Crêperie Saint-Jean) et un juste signé, sans compte ni carte (Green Croix-Rousse). **`fixtures:load` efface toute la base avant de la remplir.**
+- Comptes de démo (mot de passe `foodgalaxy`) : `lea@foodgalaxy.test` (cliente), `marco@` / `yuki@` / `paul@foodgalaxy.test` et un par nouveau restaurant, par exemple `sofia@` ou `erwan@foodgalaxy.test` (restaurateurs), `operations@foodgalaxy.test` (opérations).
 - Apache sert tout `/var/www/html` et ignore les `.htaccess` (`AllowOverride None`) :
-  - les pages s'ouvrent par `…/food-galaxy/public/index.php/…` ;
+  - les pages s'ouvrent par `…/food-galaxy/public/index.php/…`. Ailleurs (serveur de développement PHP, ou Apache qui lit le `.htaccess`), les adresses sont propres, sans `index.php`. `public/index.php` choisit tout seul : le `.htaccess` définit `FOODGALAXY_CLEAN_URLS` quand il est lu ;
   - le mot de passe MySQL est dans `.env.local.php` (ignoré par git). Apache l'exécute au lieu de l'afficher, il ne fuit donc pas. Un `.env.local` en texte serait téléchargeable : ne pas en créer.
   - après une modification de `.env`, relancer `composer dump-env dev`.
 - Après un `cache:clear`, rendre `var/` accessible à Apache : `chmod -R a+rwX var`.

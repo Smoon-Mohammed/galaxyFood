@@ -9,8 +9,8 @@ use App\Catalog\Domain\Restaurant;
 use App\Catalog\Domain\RestaurantRepository;
 use App\Catalog\Infrastructure\Form\RestaurantType;
 use App\Identity\Application\AccountData;
-use App\Identity\Domain\EmailAlreadyUsed;
 use App\Identity\Infrastructure\Form\AccountType;
+use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -49,7 +49,7 @@ final class AdminRestaurantController extends AbstractController
     }
 
     /** Fiche en lecture seule, avec la création du compte restaurateur si besoin. */
-    #[Route('/restaurants/{id}', name: 'admin_restaurant', methods: ['GET', 'POST'])]
+    #[Route('/restaurants/{id}', name: 'admin_restaurant', methods: ['GET', 'POST'], requirements: ['id' => EntityId::PATTERN])]
     public function restaurant(Restaurant $restaurant, Request $request, CreateRestaurateurAccount $createAccount): Response
     {
         $form = null;
@@ -64,7 +64,7 @@ final class AdminRestaurantController extends AbstractController
                     $this->addFlash('success', sprintf('Compte créé pour %s. Envoyez-lui ses accès (%s).', $restaurateur->getFullName(), $restaurateur->getEmail()));
 
                     return $this->redirectToRoute('admin_restaurant', ['id' => $restaurant->getId()]);
-                } catch (EmailAlreadyUsed $e) {
+                } catch (\DomainException $e) {
                     $form->get('email')->addError(new FormError($e->getMessage()));
                 }
             }

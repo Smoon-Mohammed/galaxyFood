@@ -3,10 +3,10 @@
 {% block title %}{{ product ? 'Modifier un produit' : 'Ajouter un produit' }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('restaurateur_menu') }}">← Ma carte</a></p>
+    <a class="back" href="{{ path('restaurateur_menu') }}">← Ma carte</a>
     <div class="card narrow">
         <h1>{{ product ? 'Modifier « ' ~ product.name ~ ' »' : 'Ajouter un produit' }}</h1>
-        {{ form_start(form) }}
+        {{ form_start(form, {attr: {class: 'form'}}) }}
             {{ form_errors(form) }}
             {{ form_widget(form) }}
             <button class="btn" type="submit">Enregistrer</button>

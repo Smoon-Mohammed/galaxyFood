@@ -6,10 +6,10 @@
     <div class="card narrow">
         <h1>Créer un compte</h1>
         <p class="lead">Il faut un compte pour commander et retrouver ses commandes.</p>
-        {{ form_start(form) }}
+        {{ form_start(form, {attr: {class: 'form'}}) }}
             {{ form_errors(form) }}
             {{ form_widget(form) }}
-            <button class="btn" type="submit">Créer mon compte</button>
+            <button class="btn wide" type="submit">Créer mon compte</button>
         {{ form_end(form) }}
         <p class="muted">Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
     </div>

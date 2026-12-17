@@ -5,6 +5,7 @@ namespace App\Ordering\Infrastructure\Controller;
 use App\Catalog\Infrastructure\Security\CurrentRestaurant;
 use App\Ordering\Domain\Order;
 use App\Ordering\Domain\OrderRepository;
+use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -28,7 +29,7 @@ final class RestaurateurOrderController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'restaurateur_order', methods: ['GET'])]
+    #[Route('/{id}', name: 'restaurateur_order', methods: ['GET'], requirements: ['id' => EntityId::PATTERN])]
     public function show(Order $order): Response
     {
         $this->currentRestaurant->denyUnlessMine($order->getRestaurant());

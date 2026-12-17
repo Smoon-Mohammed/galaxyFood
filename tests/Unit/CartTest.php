@@ -47,6 +47,17 @@ final class CartTest extends TestCase
         self::assertSame(2, $cart->getRestaurantId());
     }
 
+    public function testTheQuantityOfAProductIsCapped(): void
+    {
+        $cart = new Cart();
+        $cart->add(1, 10, 40);
+        $cart->add(1, 10, 40);
+        $cart->add(1, 11);
+        $cart->changeQuantity(11, \PHP_INT_MAX);
+
+        self::assertSame([10 => Cart::MAX_QUANTITY, 11 => Cart::MAX_QUANTITY], $cart->getQuantities());
+    }
+
     public function testTheCartSurvivesTheSession(): void
     {
         $cart = new Cart();

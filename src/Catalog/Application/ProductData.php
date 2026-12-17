@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class ProductData
 {
     #[Assert\NotBlank(message: 'Le nom est obligatoire.')]
-    #[Assert\Length(max: 120)]
+    #[Assert\Length(max: 120, maxMessage: 'Le nom doit rester court ({{ limit }} caractères maximum).')]
     public ?string $name = null;
 
     #[Assert\Length(max: 255, maxMessage: 'La description doit rester courte ({{ limit }} caractères maximum).')]
@@ -19,6 +19,7 @@ final class ProductData
     /** En centimes. */
     #[Assert\NotNull(message: 'Le prix est obligatoire.')]
     #[Assert\Positive(message: 'Le prix doit être strictement supérieur à zéro.')]
+    #[Assert\LessThanOrEqual(100_000, message: 'Le prix ne peut pas dépasser 1 000 €.')]
     public ?int $price = null;
 
     #[Assert\NotNull]

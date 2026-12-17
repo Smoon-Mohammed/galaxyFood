@@ -9,3 +9,16 @@
 
 controllers:
     resource: routing.controllers
+
+# Adresses « parentes » que l'on obtient en raccourcissant l'URL : elles mènent à la bonne liste.
+app_restaurants_index:
+    path: /restaurants
+    methods: [GET]
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    defaults: { route: app_home, keepQueryParams: true }
+
+admin_restaurants_index:
+    path: /admin/restaurants
+    methods: [GET]
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    defaults: { route: admin_restaurants }

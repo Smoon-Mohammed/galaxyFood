@@ -9,32 +9,32 @@
     </div>
     <p class="lead">Masquez un produit en rupture : il ne pourra plus être commandé.</p>
 
-    {% if restaurant.products is empty %}
-        <div class="card">Votre carte est vide. Ajoutez vos entrées, plats, desserts et boissons.</div>
+    {% for rubrique in restaurant.fullMenu %}
+        <section class="card">
+            <h2>{{ rubrique.section.label }}</h2>
+            {% for product in rubrique.products %}
+                <div class="menu-item">
+                    <div class="what">
+                        <h3>{{ product.name }} {% if not product.available %}<span class="pill ko">masqué</span>{% endif %}</h3>
+                        {% if product.description %}<p class="muted">{{ product.description }}</p>{% endif %}
+                    </div>
+                    <div class="row">
+                        <span class="price">{{ product.price|money }}</span>
+                        <a class="btn small secondary" href="{{ path('restaurateur_product_edit', {id: product.id}) }}" aria-label="Modifier {{ product.name }}">Modifier</a>
+                        <form method="post" action="{{ path('restaurateur_product_toggle', {id: product.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
+                            <button class="btn small {{ product.available ? 'danger' : '' }}" type="submit" aria-label="{{ product.available ? 'Masquer' : 'Proposer' }} {{ product.name }}">{{ product.available ? 'Masquer' : 'Proposer' }}</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
     {% else %}
-        <div class="card">
-            <table>
-                <thead><tr><th>Rubrique</th><th>Produit</th><th class="num">Prix</th><th>État</th><th></th></tr></thead>
-                <tbody>
-                    {% for product in restaurant.products %}
-                        <tr>
-                            <td>{{ product.section.label }}</td>
-                            <td><strong>{{ product.name }}</strong>{% if product.description %}<br><span class="muted">{{ product.description }}</span>{% endif %}</td>
-                            <td class="num">{{ product.price|money }}</td>
-                            <td>{% if product.available %}<span class="pill ok">proposé</span>{% else %}<span class="pill ko">masqué</span>{% endif %}</td>
-                            <td class="num">
-                                <div class="row" style="justify-content:flex-end">
-                                    <a class="btn small secondary" href="{{ path('restaurateur_product_edit', {id: product.id}) }}">Modifier</a>
-                                    <form method="post" action="{{ path('restaurateur_product_toggle', {id: product.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
-                                        <button class="btn small {{ product.available ? 'danger' : 'secondary' }}" type="submit">{{ product.available ? 'Masquer' : 'Proposer' }}</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="card empty">
+            <div class="emoji" aria-hidden="true">📋</div>
+            <h2>Votre carte est vide</h2>
+            <p>Ajoutez vos entrées, plats, desserts et boissons.</p>
+            <a class="btn" href="{{ path('restaurateur_product_new') }}">Ajouter un premier produit</a>
         </div>
-    {% endif %}
+    {% endfor %}
 {% endblock %}

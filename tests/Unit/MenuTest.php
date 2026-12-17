@@ -42,6 +42,16 @@ final class MenuTest extends TestCase
         self::assertSame([$salade], $menu['entree']['products']);
     }
 
+    public function testTheFullMenuShowsHiddenProductsInTheSectionOrder(): void
+    {
+        $restaurant = new Restaurant('Resto');
+        new Product($restaurant, 'Coca', 300, MenuSection::Drink);
+        $salade = new Product($restaurant, 'Salade', 700, MenuSection::Starter);
+        $salade->hide();
+
+        self::assertSame(['entree', 'boisson'], array_keys($restaurant->getFullMenu()));
+    }
+
     public function testTheMenuFollowsTheSectionOrder(): void
     {
         $restaurant = new Restaurant('Resto');

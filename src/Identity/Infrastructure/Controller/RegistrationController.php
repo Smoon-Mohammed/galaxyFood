@@ -4,7 +4,6 @@ namespace App\Identity\Infrastructure\Controller;
 
 use App\Identity\Application\AccountData;
 use App\Identity\Application\RegisterCustomer;
-use App\Identity\Domain\EmailAlreadyUsed;
 use App\Identity\Infrastructure\Form\AccountType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -16,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /** Le contrôleur traduit HTTP en appel du cas d'usage, puis le résultat en page. Aucune règle ici. */
 final class RegistrationController extends AbstractController
 {
-    #[Route('/inscription', name: 'app_register')]
+    #[Route('/inscription', name: 'app_register', methods: ['GET', 'POST'])]
     public function register(Request $request, RegisterCustomer $registerCustomer, Security $security): Response
     {
         if ($this->getUser()) {
@@ -34,7 +33,7 @@ final class RegistrationController extends AbstractController
                 $this->addFlash('success', sprintf('Bienvenue %s, votre compte est créé.', $customer->getFirstName()));
 
                 return $this->redirectToRoute('app_cart');
-            } catch (EmailAlreadyUsed $e) {
+            } catch (\DomainException $e) {
                 $form->get('email')->addError(new FormError($e->getMessage()));
             }
         }

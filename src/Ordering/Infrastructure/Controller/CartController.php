@@ -9,9 +9,11 @@ use App\Ordering\Application\ChangeCartQuantity;
 use App\Ordering\Application\ClearCart;
 use App\Ordering\Application\PlaceOrder;
 use App\Ordering\Application\ViewCart;
+use App\Ordering\Domain\Cart;
 use App\Ordering\Domain\CartBelongsToAnotherRestaurant;
 use App\Ordering\Domain\OrderRefused;
 use App\Ordering\Domain\ProductCannotBeOrdered;
+use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +24,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/panier')]
 final class CartController extends AbstractController
 {
+    private const INVALID_QUANTITY = 'Indiquez une quantité entre 1 et '.Cart::MAX_QUANTITY.'.';
+
     #[Route('', name: 'app_cart', methods: ['GET'])]
     public function show(ViewCart $viewCart): Response
     {
@@ -35,12 +39,25 @@ final class CartController extends AbstractController
         ]);
     }
 
-    #[Route('/ajouter/{id}', name: 'app_cart_add', methods: ['POST'])]
+    #[Route('/ajouter/{id}', name: 'app_cart_add', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]
     public function add(Product $product, Request $request, AddToCart $addToCart): Response
     {
         $this->checkToken($request);
+        // On revient sur le produit ajouté, pas en haut de la carte.
+        $backToProduct = $this->redirectToRoute('app_restaurant', [
+            'id' => $product->getRestaurant()->getId(),
+            '_fragment' => 'produit-'.$product->getId(),
+        ]);
+
+        $quantity = $this->quantity($request);
+        if (null === $quantity || $quantity < 1) {
+            $this->addFlash('danger', self::INVALID_QUANTITY);
+
+            return $backToProduct;
+        }
+
         try {
-            $addToCart($product, $request->request->getInt('quantity', 1));
+            $addToCart($product, $quantity);
             $this->addFlash('success', sprintf('« %s » ajouté au panier.', $product->getName()));
         } catch (ProductCannotBeOrdered $e) {
             $this->addFlash('danger', $e->getMessage());
@@ -50,14 +67,19 @@ final class CartController extends AbstractController
             $this->addFlash('danger', $e->getMessage());
         }
 
-        return $this->redirectToRoute('app_restaurant', ['id' => $product->getRestaurant()->getId()]);
+        return $backToProduct;
     }
 
-    #[Route('/quantite/{id}', name: 'app_cart_quantity', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[Route('/quantite/{id}', name: 'app_cart_quantity', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]
     public function changeQuantity(int $id, Request $request, ChangeCartQuantity $changeQuantity): Response
     {
         $this->checkToken($request);
-        $changeQuantity($id, $request->request->getInt('quantity'));
+        $quantity = $this->quantity($request);
+        if (null === $quantity) {
+            $this->addFlash('danger', self::INVALID_QUANTITY);
+        } else {
+            $changeQuantity($id, $quantity);
+        }
 
         return $this->redirectToRoute('app_cart');
     }
@@ -68,6 +90,12 @@ final class CartController extends AbstractController
         $this->checkToken($request);
         $clearCart();
         $this->addFlash('success', 'Votre panier est vide.');
+
+        // Vidé depuis la carte d'un autre restaurant : on reste sur cette carte pour commander.
+        $restaurantId = $request->request->getString('restaurant');
+        if (1 === preg_match('/^'.EntityId::PATTERN.'$/D', $restaurantId)) {
+            return $this->redirectToRoute('app_restaurant', ['id' => $restaurantId]);
+        }
 
         return $this->redirectToRoute('app_home');
     }
@@ -88,6 +116,14 @@ final class CartController extends AbstractController
         $this->addFlash('success', 'Votre commande est passée et payée. Merci !');
 
         return $this->redirectToRoute('customer_order', ['id' => $order->getId()]);
+    }
+
+    /** Null si le champ est vide ou n'est pas un nombre entier. */
+    private function quantity(Request $request): ?int
+    {
+        $quantity = filter_var($request->request->getString('quantity', '1'), \FILTER_VALIDATE_INT);
+
+        return false === $quantity ? null : $quantity;
     }
 
     private function checkToken(Request $request): void

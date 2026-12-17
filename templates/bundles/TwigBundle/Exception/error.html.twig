@@ -1,0 +1,23 @@
+{# Pages d'erreur (production). Aucun accès à l'utilisateur, au panier ni à la base : elles marchent même en panne. #}
+{% extends 'base.html.twig' %}
+
+{% set message = {
+    403: ['🔒', 'Accès refusé', "Votre compte n'a pas accès à cette page, ou votre session a expiré. Revenez en arrière et réessayez."],
+    404: ['🔭', 'Page introuvable', "Cette adresse ne mène à rien : le lien est peut-être incomplet ou périmé."],
+    405: ['↩️', 'Cette page ne s\'ouvre pas directement', "Cette adresse sert à envoyer un formulaire. Repartez de l'accueil."],
+}[status_code] ?? (status_code < 500
+    ? ['🧭', 'Demande non comprise', "Les informations envoyées ne sont pas valides. Revenez en arrière et réessayez."]
+    : ['🛠️', 'Un problème est survenu', "L'erreur vient de notre côté. Réessayez dans quelques minutes."]) %}
+
+{% block title %}{{ message[1] }}{% endblock %}
+{% block nav %}{% endblock %}
+{% block flashes %}{% endblock %}
+{% block body %}
+    <div class="card empty">
+        <div class="emoji" aria-hidden="true">{{ message[0] }}</div>
+        <h1>{{ message[1] }}</h1>
+        <p>{{ message[2] }}</p>
+        <a class="btn" href="{{ path('app_home') }}">Voir les restaurants</a>
+        <p class="muted" style="margin-top:18px">Erreur {{ status_code }}</p>
+    </div>
+{% endblock %}

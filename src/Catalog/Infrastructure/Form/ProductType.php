@@ -24,6 +24,7 @@ final class ProductType extends AbstractType
                 'currency' => 'EUR',
                 'divisor' => 100,
                 'input' => 'integer',
+                'invalid_message' => 'Saisissez un montant valide, par exemple 12,50.',
                 'help' => 'Un nouveau prix ne change pas les commandes déjà passées.',
             ])
             ->add('section', EnumType::class, [

@@ -130,14 +130,31 @@ class Restaurant
      */
     public function getAvailableMenu(): array
     {
+        return $this->bySection(array_filter($this->products->toArray(), fn (Product $p) => $p->isAvailable()));
+    }
+
+    /**
+     * Toute la carte, produits masqués compris : pour le restaurateur et les opérations.
+     *
+     * @return array<string, array{section: MenuSection, products: list<Product>}>
+     */
+    public function getFullMenu(): array
+    {
+        return $this->bySection($this->products->toArray());
+    }
+
+    /**
+     * @param array<Product> $products
+     *
+     * @return array<string, array{section: MenuSection, products: list<Product>}>
+     */
+    private function bySection(array $products): array
+    {
         $menu = [];
         foreach (MenuSection::cases() as $section) {
-            $products = array_values(array_filter(
-                $this->products->toArray(),
-                fn (Product $p) => $p->getSection() === $section && $p->isAvailable(),
-            ));
-            if ($products) {
-                $menu[$section->value] = ['section' => $section, 'products' => $products];
+            $inSection = array_values(array_filter($products, fn (Product $p) => $p->getSection() === $section));
+            if ($inSection) {
+                $menu[$section->value] = ['section' => $section, 'products' => $inSection];
             }
         }
 

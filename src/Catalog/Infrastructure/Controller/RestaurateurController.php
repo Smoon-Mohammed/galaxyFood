@@ -11,6 +11,7 @@ use App\Catalog\Domain\Product;
 use App\Catalog\Infrastructure\Form\ProductType;
 use App\Catalog\Infrastructure\Security\CurrentRestaurant;
 use App\Ordering\Domain\OrderRepository;
+use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,7 +76,7 @@ final class RestaurateurController extends AbstractController
         return $this->render('restaurateur/product_form.html.twig', ['form' => $form, 'product' => null]);
     }
 
-    #[Route('/carte/{id}/modifier', name: 'restaurateur_product_edit', methods: ['GET', 'POST'])]
+    #[Route('/carte/{id}/modifier', name: 'restaurateur_product_edit', methods: ['GET', 'POST'], requirements: ['id' => EntityId::PATTERN])]
     public function editProduct(Request $request, Product $product, ChangeProduct $changeProduct): Response
     {
         $this->currentRestaurant->denyUnlessMine($product->getRestaurant());
@@ -94,7 +95,7 @@ final class RestaurateurController extends AbstractController
         return $this->render('restaurateur/product_form.html.twig', ['form' => $form, 'product' => $product]);
     }
 
-    #[Route('/carte/{id}/disponibilite', name: 'restaurateur_product_toggle', methods: ['POST'])]
+    #[Route('/carte/{id}/disponibilite', name: 'restaurateur_product_toggle', methods: ['POST'], requirements: ['id' => EntityId::PATTERN])]
     public function toggleProduct(Request $request, Product $product, ToggleProductAvailability $toggleAvailability): Response
     {
         $this->checkToken($request);

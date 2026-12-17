@@ -22,5 +22,6 @@ final class RestaurantData
     /** En centimes. */
     #[Assert\NotNull(message: 'Le minimum de commande est obligatoire.')]
     #[Assert\PositiveOrZero(message: 'Le minimum de commande ne peut pas être négatif.')]
+    #[Assert\LessThanOrEqual(100_000, message: 'Le minimum de commande ne peut pas dépasser 1 000 €.')]
     public ?int $minimumOrderAmount = null;
 }

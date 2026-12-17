@@ -55,7 +55,8 @@ src/
 │       ├── Controller/            HomeController, RestaurantController, RestaurateurController, AdminRestaurantController
 │       ├── Form/                  RestaurantType, ProductType
 │       ├── Persistence/           DoctrineRestaurantRepository, DoctrineProductRepository + Mapping/*.orm.xml
-│       └── Security/              CurrentRestaurant (le restaurant du restaurateur connecté)
+│       ├── Security/              CurrentRestaurant (le restaurant du restaurateur connecté)
+│       └── Twig/                  CuisineExtension (pictogramme et teinte par type de cuisine)
 ├── Ordering/                      panier et commande
 │   ├── Domain/                    Cart, Order, OrderLine, CartRepository, OrderRepository,
 │   │                              OrderRefused, CartBelongsToAnotherRestaurant, ProductCannotBeOrdered
@@ -67,7 +68,7 @@ src/
 │       └── Twig/                  CartExtension (le compteur du panier)
 └── Shared/
     ├── Domain/                    Money
-    └── Infrastructure/            Twig/MoneyExtension, DataFixtures/AppFixtures
+    └── Infrastructure/            Twig/MoneyExtension, DataFixtures/AppFixtures, Routing/EntityId (forme des id dans les URL)
 ```
 
 ## 5. Exemple complet : « Passer commande »
@@ -151,4 +152,4 @@ cd /var/www/html/food-galaxy && php bin/console doctrine:schema:validate
 cd /var/www/html/food-galaxy && php bin/console debug:router
 ```
 
-Après la réorganisation, les 28 tests unitaires passent. Le scénario complet joué dans le navigateur passe aussi (45 vérifications sur 45 : client, restaurateur et opérations). Toutes les adresses du site sont restées les mêmes.
+Après la réorganisation, les 28 tests unitaires d'alors passaient. Le scénario complet joué dans le navigateur passait aussi (45 vérifications sur 45 : client, restaurateur et opérations). Toutes les adresses du site sont restées les mêmes.

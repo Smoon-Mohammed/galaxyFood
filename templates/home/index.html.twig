@@ -1,23 +1,60 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Restaurants ouverts{% endblock %}
+{% block title %}Restaurants ouverts à Lyon{% endblock %}
 
-{% block body %}
-    <h1>Les restaurants ouverts</h1>
-    <p class="lead">Des restaurants indépendants lyonnais. Choisissez, commandez, retrouvez vos commandes.</p>
-
-    {% if restaurants is empty %}
-        <div class="card">Aucun restaurant n'est ouvert pour le moment. Revenez un peu plus tard !</div>
-    {% else %}
-        <div class="grid">
-            {% for restaurant in restaurants %}
-                <a class="resto" href="{{ path('app_restaurant', {id: restaurant.id}) }}">
-                    <span class="pill">{{ restaurant.cuisineType }}</span>
-                    <h2>{{ restaurant.name }}</h2>
-                    <div class="muted">{{ restaurant.address }}</div>
-                    <div style="margin-top:10px">Minimum de commande : <strong>{{ restaurant.minimumOrderAmount|money }}</strong></div>
-                </a>
-            {% endfor %}
+{% block main %}
+    <div class="hero">
+        <div class="inner">
+            <h1>Les bonnes tables de Lyon, chez vous</h1>
+            <p>Des restaurants indépendants, ouverts maintenant. Choisissez-en un, composez votre repas, commandez.</p>
+            {% if restaurants is not empty %}
+                <div class="search" data-js hidden>
+                    <label for="recherche">Rechercher un restaurant, une cuisine, une rue</label>
+                    <input type="search" id="recherche" data-search autocomplete="off" placeholder="Pizzeria, 69007…">
+                </div>
+            {% endif %}
         </div>
-    {% endif %}
+    </div>
+
+    <div class="container">
+        {% if restaurants is empty %}
+            <div class="card empty">
+                <div class="emoji" aria-hidden="true">🌙</div>
+                <h2>Aucun restaurant n'est ouvert pour le moment</h2>
+                <p>Revenez un peu plus tard !</p>
+            </div>
+        {% else %}
+            {% set cuisines = [] %}
+            {% for restaurant in restaurants %}
+                {% if restaurant.cuisineType not in cuisines %}{% set cuisines = cuisines|merge([restaurant.cuisineType]) %}{% endif %}
+            {% endfor %}
+            <div class="chips" role="group" aria-label="Type de cuisine" data-js hidden>
+                <button class="chip" type="button" data-cuisine-chip="" aria-pressed="true">Toutes les cuisines</button>
+                {% for cuisine in cuisines|sort %}
+                    <button class="chip" type="button" data-cuisine-chip="{{ cuisine }}" aria-pressed="false">{{ cuisine }}</button>
+                {% endfor %}
+            </div>
+
+            <h2 data-count aria-live="polite">{{ restaurants|length }} restaurant{{ restaurants|length > 1 ? 's' }} ouvert{{ restaurants|length > 1 ? 's' }}</h2>
+            <div class="grid" data-restaurants>
+                {% for restaurant in restaurants %}
+                    {% set look = cuisine_look(restaurant.cuisineType) %}
+                    <a class="resto" href="{{ path('app_restaurant', {id: restaurant.id}) }}" data-cuisine="{{ restaurant.cuisineType }}" data-text="{{ restaurant.name }} {{ restaurant.cuisineType }} {{ restaurant.address }}">
+                        <span class="visual tone-{{ look.tone }}" aria-hidden="true">{{ look.emoji }}</span>
+                        <div class="text">
+                            <h3>{{ restaurant.name }}</h3>
+                            <span class="muted">{{ restaurant.cuisineType }} · {{ restaurant.address }}</span>
+                            <span class="min">Minimum de commande <strong>{{ restaurant.minimumOrderAmount|money }}</strong></span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+            <div class="card empty" data-none hidden>
+                <div class="emoji" aria-hidden="true">🔭</div>
+                <h2>Aucun restaurant ne correspond</h2>
+                <p>Essayez un autre mot ou une autre cuisine.</p>
+                <button class="btn" type="button" data-reset>Voir tous les restaurants</button>
+            </div>
+        {% endif %}
+    </div>
 {% endblock %}

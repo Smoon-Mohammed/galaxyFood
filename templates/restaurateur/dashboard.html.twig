@@ -21,7 +21,7 @@
     </div>
 
     <div class="card">
-        <div class="spread"><h2 style="margin:0">Dernières commandes</h2><a href="{{ path('restaurateur_orders') }}">Toutes les commandes</a></div>
+        <div class="spread"><h2>Dernières commandes</h2><a href="{{ path('restaurateur_orders') }}">Toutes les commandes</a></div>
         {% include 'restaurateur/_orders_table.html.twig' with {orders: latestOrders} %}
     </div>
 {% endblock %}

@@ -7,21 +7,22 @@
         <h1>Restaurants partenaires</h1>
         <a class="btn" href="{{ path('admin_restaurant_new') }}">Créer un restaurant</a>
     </div>
+    <p class="lead">{{ restaurants|length }} partenaires, dont {{ restaurants|filter(r => r.isOpen)|length }} ouverts en ce moment.</p>
     <div class="card">
         {% if restaurants is empty %}
             <p class="muted">Aucun restaurant pour le moment.</p>
         {% else %}
-            <table>
+            <table class="stack">
                 <thead><tr><th>Restaurant</th><th>Cuisine</th><th class="num">Minimum</th><th>Restaurateur</th><th>État</th><th></th></tr></thead>
                 <tbody>
                     {% for restaurant in restaurants %}
                         <tr>
-                            <td><strong>{{ restaurant.name }}</strong><br><span class="muted">{{ restaurant.address }}</span></td>
-                            <td>{{ restaurant.cuisineType }}</td>
-                            <td class="num">{{ restaurant.minimumOrderAmount|money }}</td>
-                            <td>{% if restaurant.owner %}{{ restaurant.owner.fullName }}{% else %}<span class="pill warn">compte à créer</span>{% endif %}</td>
-                            <td>{% if restaurant.isOpen %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}</td>
-                            <td class="num"><a href="{{ path('admin_restaurant', {id: restaurant.id}) }}">Fiche</a></td>
+                            <td class="main"><span><strong>{{ restaurant.name }}</strong><br><span class="muted">{{ restaurant.address }}</span></span></td>
+                            <td data-label="Cuisine">{{ restaurant.cuisineType }}</td>
+                            <td class="num" data-label="Minimum">{{ restaurant.minimumOrderAmount|money }}</td>
+                            <td data-label="Restaurateur">{% if restaurant.owner %}{{ restaurant.owner.fullName }}{% else %}<span class="pill warn">compte à créer</span>{% endif %}</td>
+                            <td data-label="État">{% if restaurant.isOpen %}<span class="pill ok">ouvert</span>{% else %}<span class="pill ko">fermé</span>{% endif %}</td>
+                            <td class="num go"><a href="{{ path('admin_restaurant', {id: restaurant.id}) }}" aria-label="Fiche de {{ restaurant.name }}">Fiche</a></td>
                         </tr>
                     {% endfor %}
                 </tbody>

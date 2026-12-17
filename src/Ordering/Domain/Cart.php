@@ -8,6 +8,9 @@ namespace App\Ordering\Domain;
  */
 final class Cart
 {
+    /** Au-delà, c'est une faute de frappe : le panier plafonne la quantité d'un même produit. */
+    public const MAX_QUANTITY = 50;
+
     private ?int $restaurantId = null;
 
     /** @var array<int, int> identifiant produit => quantité */
@@ -20,7 +23,7 @@ final class Cart
         $cart->restaurantId = $data['restaurantId'] ?? null;
         foreach ($data['quantities'] ?? [] as $productId => $quantity) {
             if ((int) $quantity > 0) {
-                $cart->quantities[(int) $productId] = (int) $quantity;
+                $cart->quantities[(int) $productId] = min(self::MAX_QUANTITY, (int) $quantity);
             }
         }
         if ([] === $cart->quantities) {
@@ -50,7 +53,7 @@ final class Cart
             throw new CartBelongsToAnotherRestaurant();
         }
         $this->restaurantId = $restaurantId;
-        $this->quantities[$productId] = ($this->quantities[$productId] ?? 0) + $quantity;
+        $this->quantities[$productId] = min(self::MAX_QUANTITY, ($this->quantities[$productId] ?? 0) + min(self::MAX_QUANTITY, $quantity));
     }
 
     /** Mettre 0 retire le produit du panier (retour testeur P18). */
@@ -64,7 +67,7 @@ final class Cart
 
             return;
         }
-        $this->quantities[$productId] = $quantity;
+        $this->quantities[$productId] = min(self::MAX_QUANTITY, $quantity);
     }
 
     public function remove(int $productId): void

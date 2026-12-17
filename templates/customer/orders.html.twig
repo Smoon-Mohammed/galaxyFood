@@ -5,19 +5,24 @@
 {% block body %}
     <h1>Mes commandes</h1>
     {% if orders is empty %}
-        <div class="card">Vous n'avez pas encore passé de commande. <a href="{{ path('app_home') }}">Choisir un restaurant</a></div>
+        <div class="card empty">
+            <div class="emoji" aria-hidden="true">🧾</div>
+            <h2>Vous n'avez pas encore passé de commande</h2>
+            <p>Vos commandes et leur détail apparaîtront ici.</p>
+            <a class="btn" href="{{ path('app_home') }}">Choisir un restaurant</a>
+        </div>
     {% else %}
         <div class="card">
-            <table>
+            <table class="stack">
                 <thead><tr><th>N°</th><th>Date</th><th>Restaurant</th><th class="num">Total payé</th><th></th></tr></thead>
                 <tbody>
                     {% for order in orders %}
                         <tr>
-                            <td>#{{ order.id }}</td>
-                            <td>{{ order.placedAt|date('d/m/Y H:i', 'Europe/Paris') }}</td>
-                            <td>{{ order.restaurant.name }}</td>
-                            <td class="num">{{ order.total|money }}</td>
-                            <td class="num"><a href="{{ path('customer_order', {id: order.id}) }}">Détail</a></td>
+                            <td class="main"><strong>#{{ order.id }}</strong></td>
+                            <td data-label="Date">{{ order.placedAt|date('d/m/Y H:i', 'Europe/Paris') }}</td>
+                            <td data-label="Restaurant">{{ order.restaurant.name }}</td>
+                            <td class="num" data-label="Total payé">{{ order.total|money }}</td>
+                            <td class="num go"><a href="{{ path('customer_order', {id: order.id}) }}" aria-label="Détail de la commande {{ order.id }}">Détail</a></td>
                         </tr>
                     {% endfor %}
                 </tbody>
