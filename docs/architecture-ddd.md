@@ -60,22 +60,27 @@ src/
 │       └── Twig/                  CuisineExtension (pictogramme et teinte par type de cuisine)
 ├── Ordering/                      panier et commande
 │   ├── Domain/                    Cart, Order, OrderLine, CartRepository, OrderRepository,
-│   │                              OrderAmounts, OrderRefused, CartBelongsToAnotherRestaurant, DishCannotBeOrdered
-│   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ApplyPromoCode, RemovePromoCode, ViewCart, CartView, PlaceOrder
+│   │                              OrderAmounts, OrderStatus, CancellationCause, OrderCancelled (événement),
+│   │                              OrderActionRefused, OrderRefused, CartBelongsToAnotherRestaurant, DishCannotBeOrdered
+│   ├── Application/               AddToCart, ChangeCartQuantity, ClearCart, ApplyPromoCode, RemovePromoCode, ViewCart, CartView, PlaceOrder,
+│   │                              AcceptOrder, ExpireUnansweredOrders
 │   └── Infrastructure/
 │       ├── Controller/            CartController, CustomerOrderController, RestaurateurOrderController, AdminOrderController
 │       ├── Persistence/           DoctrineOrderRepository + Mapping/Order.orm.xml, OrderLine.orm.xml
+│       ├── Console/               ExpireOrdersCommand (app:commandes:expirer)
+│       ├── Event/                 ExpireOrdersBeforeShowingThem
 │       ├── Session/               SessionCartRepository
 │       └── Twig/                  CartExtension (le compteur du panier)
 ├── Promotion/                     codes promo
 │   ├── Domain/                    PromoCode, Promotion, PromoCodeUse, PromoCodeRefused, PromotionRepository, PromoCodeUseRepository
-│   ├── Application/               LaunchPromotion
+│   ├── Application/               LaunchPromotion, GivePromoCodeBack
 │   └── Infrastructure/
 │       ├── Console/               LaunchPromotionCommand (app:promotion:lancer)
+│       ├── Event/                 WhenOrderCancelled (réaction à l'annulation)
 │       └── Persistence/           Doctrine*Repository, PromoCodeDoctrineType + Mapping/*.orm.xml
 └── Shared/
-    ├── Domain/                    Money
-    ├── Application/               Transaction (interface)
+    ├── Domain/                    Money, RecordsEvents
+    ├── Application/               Transaction, EventPublisher (interfaces)
     └── Infrastructure/            Twig/MoneyExtension, DataFixtures/AppFixtures, Routing/EntityId (forme des id dans les URL),
                                    Persistence/MoneyDoctrineType
 ```
@@ -109,6 +114,7 @@ Un **port** est une interface déclarée par le domaine ou l'application : « j'
 | `Promotion\Domain\PromotionRepository` | `DoctrinePromotionRepository` |
 | `Promotion\Domain\PromoCodeUseRepository` | `DoctrinePromoCodeUseRepository` |
 | `Shared\Application\Transaction` | `DoctrineTransaction` |
+| `Shared\Application\EventPublisher` | `SymfonyEventPublisher` |
 
 Symfony relie chaque interface à sa seule implémentation tout seul (autowiring). Les tests, eux, peuvent brancher de faux adaptateurs en mémoire. C'est ce que fait `tests/Unit/RegisterCustomerTest.php` : il teste l'inscription sans base de données.
 
@@ -155,7 +161,7 @@ Parce qu'on travaille sur une fonctionnalité, pas sur une couche. Pour modifier
 Le domaine dit *ce qui est permis* (« pas de commande sous le minimum »). L'application dit *dans quel ordre on fait les choses* (« lire le panier, créer la commande, l'enregistrer, vider le panier »).
 
 **Où est la règle « une commande ne se modifie plus » ?**
-Dans `Order` : il n'a aucun setter, son constructeur est privé, et la seule façon de le créer est `Order::place()`.
+Dans `Order` : il n'a aucun setter, son constructeur est privé, et la seule façon de le créer est `Order::place()`. Son contenu ne change plus ; seul son statut avance, par `accept()` ou `expire()`, qui vérifient les règles.
 
 **Pourquoi des interfaces pour les repositories ?**
 Pour que le domaine et l'application ne dépendent pas de Doctrine. On le voit dans les tests : `RegisterCustomerTest` tourne avec un faux dépôt en mémoire.

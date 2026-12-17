@@ -10,6 +10,15 @@ interface OrderRepository
 {
     public function save(Order $order): void;
 
+    /**
+     * Relit la commande et la réserve jusqu'à la fin de la transaction : si deux actions arrivent au même instant,
+     * la seconde voit le résultat de la première et la commande peut la refuser.
+     */
+    public function lock(int $orderId): Order;
+
+    /** Les commandes sans réponse passées à cet instant ou avant. @return list<int> leurs identifiants */
+    public function unansweredSince(\DateTimeImmutable $limit): array;
+
     /** Le client ne voit que ses commandes (retour P9). @return list<Order> */
     public function forCustomer(User $customer): array;
 

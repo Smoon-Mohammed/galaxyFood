@@ -1,0 +1,2 @@
+{# Temps restant pour accepter. Sans JavaScript, on affiche l'heure limite. #}
+<span class="countdown" data-deadline="{{ order.acceptanceDeadline.timestamp }}" data-now="{{ 'now'|date('U') }}">avant {{ order.acceptanceDeadline|date('H:i:s', 'Europe/Paris') }}</span>

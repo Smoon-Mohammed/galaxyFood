@@ -210,3 +210,8 @@ input[type=number] { width: 68px; text-align: center; }
     .summary { position: sticky; top: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+/* Commandes à accepter */
+.to-accept.urgent { border: 2px solid var(--sun); }
+.countdown { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.countdown.late { color: var(--ko); }

@@ -6,7 +6,10 @@ use App\Catalog\Domain\Restaurant;
 use App\Identity\Domain\User;
 use App\Ordering\Domain\Order;
 use App\Ordering\Domain\OrderRepository;
+use App\Ordering\Domain\OrderStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -25,6 +28,24 @@ final class DoctrineOrderRepository extends ServiceEntityRepository implements O
     {
         $this->getEntityManager()->persist($order);
         $this->getEntityManager()->flush();
+    }
+
+    public function lock(int $orderId): Order
+    {
+        return $this->find($orderId, LockMode::PESSIMISTIC_WRITE) ?? throw new \DomainException("Cette commande n'existe pas.");
+    }
+
+    public function unansweredSince(\DateTimeImmutable $limit): array
+    {
+        return array_map(intval(...), $this->createQueryBuilder('o')
+            ->select('o.id')
+            ->where('o.status = :placed')
+            ->andWhere('o.placedAt <= :limit')
+            ->setParameter('placed', OrderStatus::Placed)
+            ->setParameter('limit', $limit, Types::DATETIME_IMMUTABLE)
+            ->orderBy('o.placedAt')
+            ->getQuery()
+            ->getSingleColumnResult());
     }
 
     public function forCustomer(User $customer): array

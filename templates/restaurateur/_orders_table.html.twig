@@ -2,13 +2,14 @@
     <p class="muted">Aucune commande pour le moment.</p>
 {% else %}
     <table class="stack">
-        <thead><tr><th>N°</th><th>Date</th><th>Client</th><th class="num">Montant des plats</th><th></th></tr></thead>
+        <thead><tr><th>N°</th><th>Date</th><th>Client</th><th>État</th><th class="num">Montant des plats</th><th></th></tr></thead>
         <tbody>
             {% for order in orders %}
                 <tr>
                     <td class="main"><strong>#{{ order.id }}</strong></td>
                     <td data-label="Date">{{ order.placedAt|date('d/m/Y H:i', 'Europe/Paris') }}</td>
                     <td data-label="Client">{{ order.customer.fullName }}</td>
+                    <td data-label="État">{% include 'order/_status.html.twig' %}</td>
                     <td class="num" data-label="Montant des plats">{{ order.dishesAmount|money }}</td>
                     <td class="num go"><a href="{{ path('restaurateur_order', {id: order.id}) }}" aria-label="Détail de la commande {{ order.id }}">Détail</a></td>
                 </tr>

@@ -157,6 +157,10 @@ final class PromoCodeOnOrderTest extends TestCase
             {
             }
 
+            public function forgetOrder(int $orderId): void
+            {
+            }
+
             public function hasUsed(int $customerId, PromoCode $code): bool
             {
                 return \in_array($customerId, $this->customers, true);

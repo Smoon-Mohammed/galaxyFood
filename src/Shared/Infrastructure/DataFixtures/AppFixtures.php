@@ -167,7 +167,10 @@ final class AppFixtures extends Fixture
         $manager->persist($lea);
 
         $dishes = $firstOpen->getDishes()->toArray();
-        $manager->persist(Order::place($lea, $firstOpen, [[$dishes[1], 2], [$dishes[3], 1]], placedAt: new \DateTimeImmutable('-2 days 19:30')));
+        $placedAt = new \DateTimeImmutable('-2 days 19:30');
+        $order = Order::place($lea, $firstOpen, [[$dishes[1], 2], [$dishes[3], 1]], placedAt: $placedAt);
+        $order->accept($placedAt->modify('+1 minute'));
+        $manager->persist($order);
 
         $manager->persist(new Promotion(PromoCode::fromString('PIZZA5'), Money::fromCents(500)));
 

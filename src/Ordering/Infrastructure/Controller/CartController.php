@@ -140,7 +140,7 @@ final class CartController extends AbstractController
             return $this->redirectToRoute('app_cart');
         }
 
-        $this->addFlash('success', 'Votre commande est passée et payée. Merci !');
+        $this->addFlash('success', 'Votre commande est passée et payée. Le restaurant a 3 minutes pour l\'accepter.');
 
         return $this->redirectToRoute('customer_order', ['id' => $order->getId()]);
     }

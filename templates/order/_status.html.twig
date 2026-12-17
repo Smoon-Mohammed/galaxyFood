@@ -1,0 +1,2 @@
+{% set tone = {passee: 'warn', acceptee: 'ok', annulee: 'ko'}[order.status.value] ?? '' %}
+<span class="pill {{ tone }}">{{ order.status.label }}</span>

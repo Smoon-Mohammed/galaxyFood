@@ -7,8 +7,30 @@
     <h1>Commande #{{ order.id }}</h1>
     <p class="lead">
         Passée le {{ order.placedAt|date('d/m/Y à H:i', 'Europe/Paris') }} chez <strong>{{ order.restaurant.name }}</strong>
-        par {{ order.customer.fullName }} · <span class="pill ok">payée</span>
+        par {{ order.customer.fullName }} · {% include 'order/_status.html.twig' %}
     </p>
+
+    {% if order.isAwaitingAcceptance %}
+        <div data-refresh="10"></div>
+        <div class="notice spread">
+            {% if forRestaurant ?? false %}
+                <span>Acceptez cette commande avant de la préparer : {% include 'order/_countdown.html.twig' %}</span>
+                {% include 'restaurateur/_accept_button.html.twig' %}
+            {% else %}
+                <span>Le restaurant a 3 minutes pour accepter, sinon la commande est annulée et remboursée : {% include 'order/_countdown.html.twig' %}</span>
+            {% endif %}
+        </div>
+    {% elseif order.isCancelled %}
+        <div class="notice danger">
+            Commande annulée à {{ order.cancelledAt|date('H:i', 'Europe/Paris') }} : {{ order.cancellationCause.label }}.
+            {% if forRestaurant ?? false %}
+                Ne la préparez pas.
+            {% else %}
+                Montant remboursé : {{ order.refundedAmount|money }}.{% if order.promoCode %} Le code {{ order.promoCode }} vous a été rendu.{% endif %}
+            {% endif %}
+        </div>
+    {% endif %}
+
     <div class="card">
         <table class="stack">
             <thead><tr><th>Plat</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Montant</th></tr></thead>
@@ -30,6 +52,7 @@
                     {% if order.promoCode %}<tr><td colspan="3" class="main">Réduction {{ order.promoCode }}</td><td class="num">−{{ amounts.discount|money }}</td></tr>{% endif %}
                     <tr><td colspan="3" class="main">Frais de livraison</td><td class="num">{{ amounts.deliveryFee|money }}</td></tr>
                     <tr class="paid"><td colspan="3" class="main">Montant payé</td><td class="num">{{ amounts.amountPaid|money }}</td></tr>
+                    {% if not order.refundedAmount.isZero %}<tr><td colspan="3" class="main">Montant remboursé</td><td class="num">{{ order.refundedAmount|money }}</td></tr>{% endif %}
                 {% endif %}
             </tfoot>
         </table>

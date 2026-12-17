@@ -8,17 +8,23 @@ use App\Identity\Domain\User;
 use App\Promotion\Domain\PromoCode;
 use App\Promotion\Domain\Promotion;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\RecordsEvents;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 
 /**
  * Commande : une date et une liste de lignes (annexe D).
- * Elle ne se modifie plus une fois passée (annexe E).
+ * Son contenu ne se modifie plus une fois passée (annexe E) ; seul son statut avance, et elle seule en décide.
  * C'est la racine de l'agrégat : on ne crée une ligne qu'à travers Order::place().
  * Mapping Doctrine : Ordering/Infrastructure/Persistence/Mapping/Order.orm.xml.
  */
 class Order
 {
+    use RecordsEvents;
+
+    /** Délai d'acceptation : 3 minutes (R16b). */
+    private const ACCEPTANCE_DELAY = 'PT3M';
+
     private ?int $id = null;
 
     private User $customer;
@@ -40,6 +46,17 @@ class Order
 
     private ?PromoCode $promoCode;
 
+    private OrderStatus $status = OrderStatus::Placed;
+
+    private ?\DateTimeImmutable $acceptedAt = null;
+
+    private ?\DateTimeImmutable $cancelledAt = null;
+
+    private ?CancellationCause $cancellationCause = null;
+
+    /** Le remboursement est considéré comme fait : on garde son montant (décision officielle). */
+    private Money $refundedAmount;
+
     private function __construct(User $customer, Restaurant $restaurant, ?PromoCode $promoCode, \DateTimeImmutable $placedAt)
     {
         $this->customer = $customer;
@@ -47,6 +64,7 @@ class Order
         $this->promoCode = $promoCode;
         $this->placedAt = $placedAt;
         $this->lines = new ArrayCollection();
+        $this->refundedAmount = Money::zero();
         $this->freeze(OrderAmounts::calculate(Money::zero(), null));
     }
 
@@ -102,6 +120,92 @@ class Order
         $order->freeze(OrderAmounts::calculate($dishesAmount, $promotion));
 
         return $order;
+    }
+
+    /** Le restaurant s'engage à préparer la commande, s'il répond à temps (R16a, R16b). */
+    public function accept(\DateTimeImmutable $now): void
+    {
+        if (OrderStatus::Accepted === $this->status) {
+            throw OrderActionRefused::alreadyAccepted();
+        }
+        // Le délai compte même si l'annulation automatique n'est pas encore passée.
+        if (OrderStatus::Placed !== $this->status || $this->isExpired($now)) {
+            throw OrderActionRefused::tooLateToAccept();
+        }
+
+        $this->status = OrderStatus::Accepted;
+        $this->acceptedAt = $now;
+    }
+
+    /** Sans réponse du restaurant, la commande est annulée et le client remboursé de tout (R16b). */
+    public function expire(\DateTimeImmutable $now): void
+    {
+        if (!$this->isExpired($now)) {
+            throw OrderActionRefused::notExpiredYet();
+        }
+
+        $this->cancel(CancellationCause::Expired, $this->getAmounts()->amountPaid(), $now);
+    }
+
+    /** Le seul endroit où une commande devient annulée. */
+    private function cancel(CancellationCause $cause, Money $refund, \DateTimeImmutable $now): void
+    {
+        $this->status = OrderStatus::Cancelled;
+        $this->cancelledAt = $now;
+        $this->cancellationCause = $cause;
+        $this->refundedAmount = $refund;
+        $this->record(new OrderCancelled((int) $this->id, $cause));
+    }
+
+    /** Une commande passée à cet instant ou avant n'a plus le temps d'être acceptée. */
+    public static function acceptanceLimit(\DateTimeImmutable $now): \DateTimeImmutable
+    {
+        return $now->sub(new \DateInterval(self::ACCEPTANCE_DELAY));
+    }
+
+    public function getAcceptanceDeadline(): \DateTimeImmutable
+    {
+        return $this->placedAt->add(new \DateInterval(self::ACCEPTANCE_DELAY));
+    }
+
+    public function isExpired(\DateTimeImmutable $now): bool
+    {
+        return $this->isAwaitingAcceptance() && $now >= $this->getAcceptanceDeadline();
+    }
+
+    public function isAwaitingAcceptance(): bool
+    {
+        return OrderStatus::Placed === $this->status;
+    }
+
+    public function isCancelled(): bool
+    {
+        return OrderStatus::Cancelled === $this->status;
+    }
+
+    public function getStatus(): OrderStatus
+    {
+        return $this->status;
+    }
+
+    public function getAcceptedAt(): ?\DateTimeImmutable
+    {
+        return $this->acceptedAt;
+    }
+
+    public function getCancelledAt(): ?\DateTimeImmutable
+    {
+        return $this->cancelledAt;
+    }
+
+    public function getCancellationCause(): ?CancellationCause
+    {
+        return $this->cancellationCause;
+    }
+
+    public function getRefundedAmount(): Money
+    {
+        return $this->refundedAmount;
     }
 
     public function getId(): ?int

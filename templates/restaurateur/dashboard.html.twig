@@ -3,6 +3,7 @@
 {% block title %}Mon restaurant{% endblock %}
 
 {% block body %}
+    <div data-refresh="15"></div>
     <h1>{{ restaurant.name }}</h1>
     <p class="lead">{{ restaurant.cuisineType }} · {{ restaurant.address }} · minimum de commande {{ restaurant.minimumOrderAmount|money }}</p>
 
@@ -19,6 +20,25 @@
             <button class="btn {{ restaurant.isOpen ? 'danger' }}" type="submit">{{ restaurant.isOpen ? 'Fermer le restaurant' : 'Ouvrir le restaurant' }}</button>
         </form>
     </div>
+
+    <section class="card to-accept {{ ordersToAccept is not empty ? 'urgent' }}" aria-live="polite">
+        <h2>Commandes à accepter{% if ordersToAccept is not empty %} <span class="badge">{{ ordersToAccept|length }}</span>{% endif %}</h2>
+        <p class="muted">Acceptez avant de cuisiner. Sans réponse en 3 minutes, la commande est annulée et le client remboursé.</p>
+        {% for order in ordersToAccept %}
+            <div class="menu-item">
+                <div class="what">
+                    <h3><a href="{{ path('restaurateur_order', {id: order.id}) }}">Commande #{{ order.id }}</a> · {{ order.dishesAmount|money }}</h3>
+                    <p>{% for line in order.lines %}{{ line.quantity }} × {{ line.dishName }}{{ not loop.last ? ', ' }}{% endfor %}</p>
+                </div>
+                <div class="row">
+                    {% include 'order/_countdown.html.twig' %}
+                    {% include 'restaurateur/_accept_button.html.twig' %}
+                </div>
+            </div>
+        {% else %}
+            <p>Aucune commande en attente.</p>
+        {% endfor %}
+    </section>
 
     <div class="card">
         <div class="spread"><h2>Dernières commandes</h2><a href="{{ path('restaurateur_orders') }}">Toutes les commandes</a></div>

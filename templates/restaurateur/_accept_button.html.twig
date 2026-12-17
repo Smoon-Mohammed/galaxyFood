@@ -1,0 +1,4 @@
+<form method="post" action="{{ path('restaurateur_order_accept', {id: order.id}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('restaurateur') }}">
+    <button class="btn" type="submit" aria-label="Accepter la commande {{ order.id }}">Accepter</button>
+</form>

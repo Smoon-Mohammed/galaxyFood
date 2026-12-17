@@ -55,3 +55,23 @@ if (list) {
     document.querySelectorAll('[data-js]').forEach((element) => { element.hidden = false; });
     apply();
 }
+
+// Délai d'acceptation : compte à rebours calé sur l'heure du serveur, en rouge la dernière minute.
+document.querySelectorAll('[data-deadline]').forEach((element) => {
+    const end = Date.now() + (element.dataset.deadline - element.dataset.now) * 1000;
+    const tick = () => {
+        const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        element.textContent = `${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')} s`;
+        element.classList.toggle('late', left <= 60);
+        if (left > 0) setTimeout(tick, 1000);
+    };
+    tick();
+});
+
+// Pages de suivi : elles se rechargent seules, sauf pendant l'envoi d'un formulaire ou si l'onglet est caché.
+const refresh = document.querySelector('[data-refresh]');
+if (refresh) {
+    setInterval(() => {
+        if (!document.hidden && !document.querySelector('form[data-sent]')) location.reload();
+    }, refresh.dataset.refresh * 1000);
+}

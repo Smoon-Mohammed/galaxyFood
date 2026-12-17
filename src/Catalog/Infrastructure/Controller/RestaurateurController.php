@@ -10,6 +10,7 @@ use App\Catalog\Application\ToggleRestaurantOpening;
 use App\Catalog\Domain\Dish;
 use App\Catalog\Infrastructure\Form\DishType;
 use App\Catalog\Infrastructure\Security\CurrentRestaurant;
+use App\Ordering\Domain\Order;
 use App\Ordering\Domain\OrderRepository;
 use App\Shared\Infrastructure\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,10 +33,14 @@ final class RestaurateurController extends AbstractController
     public function dashboard(OrderRepository $orders): Response
     {
         $restaurant = $this->currentRestaurant->get();
+        $received = $orders->forRestaurant($restaurant);
+        $answered = array_filter($received, fn (Order $o) => !$o->isAwaitingAcceptance());
 
         return $this->render('restaurateur/dashboard.html.twig', [
             'restaurant' => $restaurant,
-            'latestOrders' => \array_slice($orders->forRestaurant($restaurant), 0, 5),
+            // La plus ancienne d'abord : c'est elle qui expire en premier.
+            'ordersToAccept' => array_reverse(array_filter($received, fn (Order $o) => $o->isAwaitingAcceptance())),
+            'latestOrders' => \array_slice($answered, 0, 5),
         ]);
     }
 
